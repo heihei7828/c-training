@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C語言關鍵字與常用函數互動學習小遊戲</title>
+  <!-- 載入 Tailwind CSS 進行響應式排版 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* 深藍灰科技感主題變數與基礎樣式 */
+    :root {
+      --bg-main: #0f172a;
+      --bg-card: #1e293b;
+      --bg-sub: #0b1120;
+      --border-color: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: "Inter", "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 卡片與區塊 */
+    .tech-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .tech-sub {
+      background-color: var(--bg-sub);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+    }
+
+    /* QR Code 顯示框 */
+    .qr-container {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+      box-shadow: inset 0 0 0 1px #e2e8f0;
+    }
+
+    .qr-container svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .qr-link-text {
+      display: block;
+      width: 100%;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #38bdf8;
+      word-break: break-all;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 6px 8px;
+      text-align: center;
+      text-decoration: none;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .qr-link-text:hover {
+      border-color: #38bdf8;
+      color: #7dd3fc;
+      text-decoration: underline;
+    }
+
+    /* 按鈕微動畫 */
+    .btn-tech {
+      transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .btn-tech:active {
+      transform: scale(0.97);
+    }
+
+    .btn-tech:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Toast 提示動畫 */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: toastIn 0.2s ease-out forwards;
+    }
+
+    /* 聽音拼字字母方塊 */
+    .letter-tile {
+      min-width: 40px;
+      height: 40px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+    .letter-tile:hover:not(:disabled) {
+      border-color: #38bdf8;
+      background: #1e3a5f;
+      transform: translateY(-1px);
+    }
+    .letter-tile.used {
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    /* 手機版右側掃碼抽屜 */
+    @media (max-width: 1023px) {
+      #qr-sidebar {
+        position: fixed;
+        top: 0;
+        right: 0;
+        height: 100vh;
+        width: 310px;
+        max-width: 90vw;
+        z-index: 60;
+        transform: translateX(100%);
+        transition: transform 0.25s ease;
+        overflow-y: auto;
+        border-radius: 0;
+      }
+      #qr-sidebar.open {
+        transform: translateX(0);
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col">
+
+  <!-- ==================== 頂部導覽列 ==================== -->
+  <header class="sticky top-0 z-40 border-b border-slate-700/80 bg-[#0f172a]/95 backdrop-blur">
+    <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- 品牌與標題 -->
+      <button onclick="switchView('home')" class="flex items-center gap-3 text-left btn-tech">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-black text-xl text-white shadow-lg shadow-sky-900/40">
+          C
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-100 leading-tight">
+            C語言關鍵字與常用函數互動學習
+          </h1>
+          <p class="text-[11px] text-slate-400">
+            離線純 JS QR Code × 主持人監控 × 挑戰者 / 觀戰者分流
+          </p>
+        </div>
+      </button>
+
+      <!-- 導覽按鈕區 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="switchView('home')" id="nav-home" class="btn-tech px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100">
+          🏠 首頁
+        </button>
+        <button onclick="switchView('learn')" id="nav-learn" class="btn-tech px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300">
+          📚 學習圖鑑
+        </button>
+        <button onclick="switchView('solo-setup')" id="nav-solo" class="btn-tech px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300">
+          ⏱️ 單人挑戰
+        </button>
+        <button onclick="openHostRoom()" id="nav-multi" class="btn-tech px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/40 text-amber-300">
+          👑 主持人房間
+        </button>
+        <button onclick="toggleQrSidebar()" id="btn-mobile-qr" class="hidden lg:hidden btn-tech px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white">
+          📱 掃碼
+        </button>
+        <button onclick="openSettingsModal()" class="btn-tech px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200">
+          ⚙️ 進階設定
+        </button>
+        <button onclick="toggleMute()" id="btn-mute" title="音效開關" class="btn-tech px-2.5 py-1.5 rounded-lg text-sm bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 手機版側邊欄遮罩 -->
+  <div id="sidebar-backdrop" onclick="toggleQrSidebar()" class="hidden fixed inset-0 bg-black/60 z-50 lg:hidden"></div>
+
+  <!-- ==================== 主內容容器 ==================== -->
+  <div class="flex-1 max-w-[1440px] w-full mx-auto px-4 py-5 flex gap-5 items-start">
+
+    <!-- 左側主畫面區 -->
+    <main class="flex-1 min-w-0 w-full">
+
+      <!-- ============ 視圖 1：首頁（四大卡片） ============ -->
+      <section id="view-home" class="space-y-5">
+        <!-- 狀態提示條 -->
+        <div class="tech-card px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-slate-800/80">
+          <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-200">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+              👑 主持人模式
+            </span>
+            <span>目前房間代碼：<strong id="home-room-code" class="font-mono text-amber-300 text-base">C101</strong></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="regenerateRoomCode()" class="btn-tech px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600">
+              🔄 更換房間碼
+            </button>
+            <span id="home-url-badge" class="text-[11px] px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              ✓ 已套用完整網址
+            </span>
+          </div>
+        </div>
+
+        <!-- 四大模式並排卡片 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+
+          <!-- 卡片 1：學習圖鑑 -->
+          <div class="tech-card p-4 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h2 class="text-base font-bold text-slate-100">📚 學習圖鑑</h2>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">自主學習</span>
+              </div>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                完整收錄 18 個 C 語言關鍵字與常用函數，含詞源、用途、範例與英文朗讀。
+              </p>
+            </div>
+            <div class="tech-sub p-3 space-y-2.5">
+              <div class="qr-container w-36 h-36" id="qr-learn"></div>
+              <a id="link-learn" class="qr-link-text" href="#" target="_blank" rel="noopener noreferrer"></a>
+              <button onclick="copyModeLink('learn', '學習圖鑑')" class="btn-tech w-full py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600">
+                📋 複製連結
+              </button>
+            </div>
+            <button onclick="switchView('learn')" class="btn-tech w-full py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-900/30">
+              進入學習圖鑑 →
+            </button>
+          </div>
+
+          <!-- 卡片 2：單人挑戰 -->
+          <div class="tech-card p-4 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h2 class="text-base font-bold text-slate-100">⏱️ 單人挑戰</h2>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 font-semibold">倒數闖關</span>
+              </div>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                自訂 5/10 題與倒數秒數，混合聽音拼字排列、聽音辨義與看用途選字。
+              </p>
+            </div>
+            <div class="tech-sub p-3 space-y-2.5">
+              <div class="qr-container w-36 h-36" id="qr-solo"></div>
+              <a id="link-solo" class="qr-link-text" href="#" target="_blank" rel="noopener noreferrer"></a>
+              <button onclick="copyModeLink('solo', '單人挑戰')" class="btn-tech w-full py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600">
+                📋 複製連結
+              </button>
+            </div>
+            <button onclick="switchView('solo-setup')" class="btn-tech w-full py-2.5 rounded-xl text-sm font-bold bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-900/30">
+              進入單人挑戰 →
+            </button>
+          </div>
+
+          <!-- 卡片 3：參與挑戰者 -->
+          <div class="tech-card p-4 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h2 class="text-base font-bold text-slate-100">⚔️ 參與挑戰者</h2>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">可搶答 / 計分</span>
+              </div>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                學生掃描輸入暱稱參戰，支援搶答與全員同步作答（答對 +1 / 答錯或超時 -1）。
+              </p>
+            </div>
+            <div class="tech-sub p-3 space-y-2.5">
+              <div class="qr-container w-36 h-36" id="qr-player"></div>
+              <a id="link-player" class="qr-link-text" href="#" target="_blank" rel="noopener noreferrer"></a>
+              <button onclick="copyModeLink('player', '參與挑戰者')" class="btn-tech w-full py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600">
+                📋 複製挑戰者連結
+              </button>
+            </div>
+            <button onclick="openHostRoom()" class="btn-tech w-full py-2.5 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-900/30">
+              主持開啟多人房間 →
+            </button>
+          </div>
+
+          <!-- 卡片 4：觀戰者 -->
+          <div class="tech-card p-4 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h2 class="text-base font-bold text-slate-100">👀 觀戰者</h2>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 font-semibold">唯讀即時觀看</span>
+              </div>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                掃描後直接進入觀戰畫面，即時觀看題目、倒數與排行榜，鎖定所有作答按鈕。
+              </p>
+            </div>
+            <div class="tech-sub p-3 space-y-2.5">
+              <div class="qr-container w-36 h-36" id="qr-spectator"></div>
+              <a id="link-spectator" class="qr-link-text" href="#" target="_blank" rel="noopener noreferrer"></a>
+              <button onclick="copyModeLink('spectator', '觀戰者')" class="btn-tech w-full py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600">
+                📋 複製觀戰者連結
+              </button>
+            </div>
+            <button onclick="enterSpectatorMode()" class="btn-tech w-full py-2.5 rounded-xl text-sm font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-lg shadow-purple-900/30">
+              以觀戰者視角檢視 →
+            </button>
+          </div>
+
+        </div>
+
+        <!-- 底部跨分頁說明 -->
+        <div class="tech-card p-4 text-xs sm:text-sm text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <strong class="text-sky-300">💡 跨分頁即時同步測試：</strong>
+            在同一個瀏覽器中開兩個分頁（或透過右側「模擬測試玩家」），系統透過 <code class="px-1.5 py-0.5 rounded bg-slate-900 text-amber-300">BroadcastChannel</code> 即時同步題目、搶答、計分、踢除與排行榜！
+          </div>
+          <button onclick="enterPlayerJoinScreen()" class="btn-tech shrink-0 px-3 py-2 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 border border-slate-500 text-white">
+            以挑戰者身分試玩 →
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ 視圖 2：學習圖鑑 ============ -->
+      <section id="view-learn" class="hidden space-y-4">
+        <div class="tech-card p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-100">📚 C語言關鍵字與常用函數圖鑑</h2>
+            <p class="text-xs text-slate-400">點擊「朗讀發音」可透過 Web Speech API 聽取英文發音與拼讀。</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="filterEncyclopedia('all')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white" data-cat="all">全部 (18)</button>
+            <button onclick="filterEncyclopedia('data')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600" data-cat="data">資料型別</button>
+            <button onclick="filterEncyclopedia('control')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600" data-cat="control">流程控制</button>
+            <button onclick="filterEncyclopedia('func')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600" data-cat="func">函數 / 結構</button>
+            <button onclick="filterEncyclopedia('io')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600" data-cat="io">常用函數 / 記憶體</button>
+          </div>
+        </div>
+
+        <div id="encyclopedia-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- ============ 視圖 3：單人挑戰設定 ============ -->
+      <section id="view-solo-setup" class="hidden">
+        <div class="tech-card max-w-xl mx-auto p-6 space-y-6">
+          <div class="text-center space-y-1">
+            <h2 class="text-2xl font-bold text-slate-100">⏱️ 單人倒數挑戰</h2>
+            <p class="text-sm text-slate-400">混合「聽音拼字排列」、「聽音辨義」、「看用途選字」三種題型</p>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-200 mb-2">選擇題目數量</label>
+              <div class="grid grid-cols-2 gap-3">
+                <button onclick="selectSoloOption('count', 5)" id="solo-count-5" class="btn-tech py-3 rounded-xl font-bold border bg-sky-600 border-sky-400 text-white">5 題（快速練習）</button>
+                <button onclick="selectSoloOption('count', 10)" id="solo-count-10" class="btn-tech py-3 rounded-xl font-bold border bg-slate-800 border-slate-600 text-slate-300">10 題（完整挑戰）</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-slate-200 mb-2">每題倒數秒數</label>
+              <div class="grid grid-cols-3 gap-3">
+                <button onclick="selectSoloOption('time', 10)" id="solo-time-10" class="btn-tech py-3 rounded-xl font-bold border bg-slate-800 border-slate-600 text-slate-300">10 秒</button>
+                <button onclick="selectSoloOption('time', 15)" id="solo-time-15" class="btn-tech py-3 rounded-xl font-bold border bg-sky-600 border-sky-400 text-white">15 秒</button>
+                <button onclick="selectSoloOption('time', 20)" id="solo-time-20" class="btn-tech py-3 rounded-xl font-bold border bg-slate-800 border-slate-600 text-slate-300">20 秒</button>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="startSoloGame()" class="btn-tech w-full py-3.5 rounded-xl text-base font-bold bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white shadow-lg">
+            🚀 開始挑戰
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ 視圖 4：單人挑戰進行中 ============ -->
+      <section id="view-solo-play" class="hidden space-y-4">
+        <div class="tech-card max-w-2xl mx-auto p-5 sm:p-6 space-y-5">
+          <!-- 進度與倒數 -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-700">
+            <div class="flex items-center gap-2">
+              <span id="solo-q-progress" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-slate-200">第 1 / 5 題</span>
+              <span id="solo-q-type" class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-500/40 text-xs font-bold text-sky-300">聽音辨義</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-sm font-bold text-emerald-400">得分：<span id="solo-score">0</span></span>
+              <span id="solo-timer" class="px-3 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 font-mono text-sm font-black text-amber-300">15s</span>
+            </div>
+          </div>
+
+          <!-- 題目區 -->
+          <div class="text-center space-y-3 py-2">
+            <p id="solo-prompt-text" class="text-base sm:text-lg font-bold text-slate-100 leading-relaxed"></p>
+            <button id="solo-speak-btn" onclick="speakCurrentSoloWord()" class="hidden btn-tech inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">
+              🔊 播放關鍵字發音
+            </button>
+          </div>
+
+          <!-- 作答區（選擇題或拼字題動態切換） -->
+          <div id="solo-options-area" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+          <div id="solo-spell-area" class="hidden space-y-4">
+            <div id="solo-spell-slots" class="min-h-[54px] tech-sub p-3 flex flex-wrap items-center justify-center gap-2"></div>
+            <div id="solo-spell-bank" class="flex flex-wrap items-center justify-center gap-2"></div>
+            <div class="flex justify-center gap-3">
+              <button onclick="clearSoloSpell()" class="btn-tech px-4 py-2 rounded-xl text-sm font-bold bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600">↺ 清除重排</button>
+              <button onclick="submitSoloSpell()" class="btn-tech px-5 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white">✓ 送出答案</button>
+            </div>
+          </div>
+
+          <!-- 即時回饋區 -->
+          <div id="solo-feedback" class="hidden rounded-xl p-3 text-sm font-semibold text-center border"></div>
+
+          <div class="flex justify-between items-center pt-2">
+            <button onclick="switchView('solo-setup')" class="btn-tech text-xs text-slate-400 hover:text-slate-200">← 放棄並返回設定</button>
+            <button id="solo-next-btn" onclick="nextSoloQuestion()" class="hidden btn-tech px-5 py-2 rounded-xl text-sm font-bold bg-sky-600 hover:bg-sky-500 text-white">
+              下一題 →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 視圖 5：單人挑戰結算 ============ -->
+      <section id="view-solo-result" class="hidden">
+        <div class="tech-card max-w-2xl mx-auto p-6 space-y-5">
+          <div class="text-center space-y-2">
+            <h2 class="text-2xl font-bold text-slate-100">🏁 挑戰結算</h2>
+            <p class="text-3xl font-black text-emerald-400" id="solo-final-score">0 / 5</p>
+            <p class="text-xs text-slate-400" id="solo-final-comment"></p>
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-sm font-bold text-slate-200">📋 答題紀錄與錯題詳解</h3>
+            <div id="solo-review-list" class="space-y-2 max-h-[360px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-3 pt-2">
+            <button onclick="startSoloGame()" class="btn-tech px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-600 hover:bg-sky-500 text-white">再挑戰一次</button>
+            <button onclick="switchView('learn')" class="btn-tech px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white">去圖鑑複習</button>
+            <button onclick="switchView('home')" class="btn-tech px-5 py-2.5 rounded-xl text-sm font-bold bg-slate-700 hover:bg-slate-600 text-slate-200">回首頁</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 視圖 6：主持人多人房間 ============ -->
+      <section id="view-host" class="hidden space-y-4">
+        <!-- 房間控制頂列 -->
+        <div class="tech-card p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-bold">👑 主持人控制台</span>
+                <span class="text-sm font-bold text-slate-200">房間：<span id="host-room-code" class="font-mono text-amber-300">C101</span></span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">支援「倒數搶答」與「非搶答全員同步」，答對 +1 分、答錯或超時 -1 分。</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="addSimulatedPlayer()" class="btn-tech px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">
+                + 新增測試玩家
+              </button>
+              <button onclick="simulateAllAnswers()" id="btn-sim-answer" class="hidden btn-tech px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white">
+                🤖 模擬玩家作答
+              </button>
+              <button onclick="resetMultiRoom()" class="btn-tech px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600">
+                重置房間
+              </button>
+            </div>
+          </div>
+
+          <!-- 比賽設定與開始控制 -->
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-3 border-t border-slate-700">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">對戰模式</label>
+              <select id="host-mode-select" onchange="updateHostSettings()" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-2.5 py-2 text-xs text-slate-100">
+                <option value="sync">全員同步作答</option>
+                <option value="buzz">倒數搶答模式</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">題目數量</label>
+              <select id="host-count-select" onchange="updateHostSettings()" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-2.5 py-2 text-xs text-slate-100">
+                <option value="5">5 題</option>
+                <option value="10">10 題</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">每題秒數</label>
+              <select id="host-time-select" onchange="updateHostSettings()" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-2.5 py-2 text-xs text-slate-100">
+                <option value="10">10 秒</option>
+                <option value="15" selected>15 秒</option>
+                <option value="20">20 秒</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button id="host-action-btn" onclick="hostStartOrNext()" class="btn-tech w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">
+                ▶ 開始對戰
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 主持人當前題目預覽（進行中顯示） -->
+        <div id="host-question-box" class="hidden tech-card p-4 border-sky-500/40 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="host-q-badge" class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 text-xs font-bold">第 1 / 5 題</span>
+              <span id="host-buzz-badge" class="hidden px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-xs font-bold"></span>
+            </div>
+            <span id="host-timer" class="font-mono text-base font-black text-amber-300">15s</span>
+          </div>
+          <p id="host-q-prompt" class="text-base font-bold text-slate-100"></p>
+          <div id="host-q-options" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+          <p class="text-xs text-emerald-400">正確答案：<strong id="host-q-answer" class="font-mono"></strong></p>
+        </div>
+
+        <!-- 即時監控面板（全員總覽 / 單人詳情） -->
+        <div class="tech-card p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-700">
+            <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
+              📡 即時監控面板
+              <span id="host-player-count" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-xs text-sky-300">0 位玩家</span>
+            </h3>
+            <div class="flex items-center gap-2">
+              <button onclick="setMonitorMode('all')" id="btn-mon-all" class="btn-tech px-3 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white">全員總覽</button>
+              <button onclick="setMonitorMode('single')" id="btn-mon-single" class="btn-tech px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-600 text-slate-300">單人詳情檢視</button>
+            </div>
+          </div>
+
+          <!-- 全員總覽網格 -->
+          <div id="monitor-all-view">
+            <div id="host-player-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          </div>
+
+          <!-- 單人詳情檢視 -->
+          <div id="monitor-single-view" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="text-xs text-slate-400">選擇監控玩家：</label>
+              <select id="monitor-player-select" onchange="renderHostMonitor()" class="rounded-lg bg-slate-900 border border-slate-600 px-3 py-1.5 text-xs text-slate-100"></select>
+            </div>
+            <div id="monitor-single-detail" class="tech-sub p-4 space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- 最終排行榜（結束後顯示） -->
+        <div id="host-leaderboard-box" class="hidden tech-card p-5 border-amber-500/40 space-y-3">
+          <h3 class="text-lg font-bold text-amber-300 text-center">🏆 最終排行榜</h3>
+          <div id="host-leaderboard-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- ============ 視圖 7：參與挑戰者（加入與答題） ============ -->
+      <section id="view-player" class="hidden space-y-4">
+        <!-- 暱稱加入區 -->
+        <div id="player-join-box" class="tech-card max-w-md mx-auto p-6 space-y-4 text-center">
+          <h2 class="text-xl font-bold text-slate-100">⚔️ 加入多人挑戰</h2>
+          <p class="text-xs text-slate-400">房間代碼：<strong id="player-join-room" class="font-mono text-amber-300 text-sm">C101</strong></p>
+          <input id="player-name-input" type="text" maxlength="14" placeholder="請輸入您的暱稱" class="w-full rounded-xl bg-slate-900 border border-slate-600 px-4 py-3 text-sm text-slate-100 focus:outline-none focus:border-sky-400" />
+          <button onclick="joinAsPlayer()" class="btn-tech w-full py-3 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">
+            進入房間準備 →
+          </button>
+        </div>
+
+        <!-- 已加入待機/答題區 -->
+        <div id="player-game-box" class="hidden tech-card max-w-2xl mx-auto p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700">
+            <div>
+              <span class="text-xs text-slate-400">挑戰者：</span>
+              <strong id="player-my-name" class="text-sm text-amber-300"></strong>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-sm font-bold text-emerald-400">分數：<span id="player-my-score">0</span></span>
+              <span id="player-timer" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 font-mono text-sm font-bold text-amber-300">--</span>
+            </div>
+          </div>
+
+          <div id="player-status-msg" class="text-center py-8 text-sm text-slate-300">
+            ⏳ 已成功加入！等待主持人開始對戰...
+          </div>
+
+          <div id="player-active-q" class="hidden space-y-4">
+            <div class="text-center">
+              <span id="player-q-num" class="text-xs px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold"></span>
+              <p id="player-q-prompt" class="text-base sm:text-lg font-bold text-slate-100 mt-2"></p>
+            </div>
+            <div id="player-buzz-wrap" class="hidden text-center">
+              <button onclick="playerBuzzIn()" id="player-buzz-btn" class="btn-tech px-8 py-4 rounded-2xl text-lg font-black bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-900/40">
+                ⚡ 搶答！
+              </button>
+            </div>
+            <div id="player-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+
+          <div id="player-feedback" class="hidden rounded-xl p-3 text-center text-sm font-bold border"></div>
+        </div>
+      </section>
+
+      <!-- ============ 視圖 8：觀戰者唯讀模式 ============ -->
+      <section id="view-spectator" class="hidden space-y-4">
+        <div class="tech-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/40 text-xs font-bold">👀 觀戰者唯讀模式</span>
+              <span class="text-sm text-slate-300">房間：<strong id="spec-room-code" class="font-mono text-amber-300">C101</strong></span>
+            </div>
+            <span id="spec-timer" class="font-mono text-sm font-black text-amber-300">--</span>
+          </div>
+
+          <div id="spec-question-area" class="tech-sub p-4 text-center space-y-2">
+            <p class="text-sm text-slate-400">等待主持人出題中，畫面將即時同步題目與排行榜（所有作答按鈕已鎖定）。</p>
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-sm font-bold text-slate-200">🏆 即時排行榜</h3>
+            <div id="spec-leaderboard" class="space-y-2"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 右側常駐「快速掃碼加入」側邊欄（首頁隱藏，進入任一模式顯示） -->
+    <aside id="qr-sidebar" class="hidden lg:w-[275px] shrink-0 tech-card p-4 space-y-4 sticky top-[76px]">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-2.5">
+        <strong class="text-sm text-slate-100">📱 快速掃碼加入</strong>
+        <button onclick="toggleQrSidebar()" class="lg:hidden text-xs px-2 py-1 rounded bg-slate-700 text-slate-200">關閉 ✕</button>
+      </div>
+
+      <div class="flex items-center justify-between bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2">
+        <span class="text-xs text-slate-300">房間：<strong id="sidebar-room-code" class="font-mono text-amber-300 text-sm">C101</strong></span>
+        <button onclick="regenerateRoomCode()" class="btn-tech text-[11px] px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-100">更換</button>
+      </div>
+
+      <!-- 側邊欄：參與挑戰者 -->
+      <div class="tech-sub p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <strong class="text-xs text-slate-100">⚔️ 參與挑戰者</strong>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">可搶答</span>
+        </div>
+        <div class="qr-container w-36 h-36" id="sidebar-qr-player"></div>
+        <a id="sidebar-link-player" class="qr-link-text" href="#" target="_blank" rel="noopener noreferrer"></a>
+        <button onclick="copyModeLink('player', '參與挑戰者')" class="btn-tech w-full py-1.5 rounded-lg text-[11px] font-semibold bg-slate-700 hover:bg-slate-600 text-white">
+          📋 複製挑戰者連結
+        </button>
+      </div>
+
+      <!-- 側邊欄：觀戰者 -->
+      <div class="tech-sub p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <strong class="text-xs text-slate-100">👀 觀戰者</strong>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">唯讀</span>
+        </div>
+        <div class="qr-container w-36 h-36" id="sidebar-qr-spectator"></div>
+        <a id="sidebar-link-spectator" class="qr-link-text" href="#" target="_blank" rel="noopener noreferrer"></a>
+        <button onclick="copyModeLink('spectator', '觀戰者')" class="btn-tech w-full py-1.5 rounded-lg text-[11px] font-semibold bg-slate-700 hover:bg-slate-600 text-white">
+          📋 複製觀戰者連結
+        </button>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- ==================== 進階設定彈窗 ==================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="tech-card max-w-lg w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <h3 class="text-base font-bold text-slate-100">⚙️ 進階設定（基準網址管理）</h3>
+        <button onclick="closeSettingsModal()" class="btn-tech text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        預設已整合您的 GitHub Pages 基準網址，並將所有 QR Code 與連結組合成完整合法的 <code class="text-sky-300">https://</code> 網址。若您未來更換部署位址，可在此修改並自動記憶於本機瀏覽器。
+      </p>
+
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-slate-300">自訂基準網址（須以 http:// 或 https:// 開頭）</label>
+        <input id="base-url-input" type="text" class="w-full rounded-xl bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-sky-400" />
+      </div>
+
+      <div class="flex flex-wrap justify-between gap-2 pt-2">
+        <button onclick="resetBaseUrlToDefault()" class="btn-tech px-3 py-2 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200">
+          恢復預設網址
+        </button>
+        <div class="flex gap-2">
+          <button onclick="closeSettingsModal()" class="btn-tech px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-600 text-slate-300">取消</button>
+          <button onclick="applyCustomBaseUrl()" class="btn-tech px-4 py-2 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white">套用並重繪所有二維碼</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 被主持人移除提示彈窗 -->
+  <div id="kicked-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="tech-card max-w-sm w-full p-6 text-center space-y-4 border-rose-500/50">
+      <div class="text-4xl">🚫</div>
+      <h3 class="text-lg font-bold text-rose-400">您已被主持人移出房間</h3>
+      <p class="text-xs text-slate-300">主持人已將您的裝置自當前對戰中移除。</p>
+      <button onclick="closeKickedModal()" class="btn-tech w-full py-2.5 rounded-xl text-sm font-bold bg-slate-700 hover:bg-slate-600 text-white">
+        返回首頁
+      </button>
+    </div>
+  </div>
+
+  <!-- 底部 Toast 通知 -->
+  <div id="toast-box" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-2xl border"></div>
+
+  <!-- ==================== JavaScript 核心邏輯 ==================== -->
+  <script>
+    /* =========================================================================
+       1. 真實基準網址設定（以字串拼接方式避免工具誤判）
+    ========================================================================= */
+    const DEFAULT_BASE_URL = 'https' + '://' + 'heihei7828' + '.github.io' + '/c-training/';
+    const SAVED_URL_KEY = 'c_lang_game_base_url_v2';
+    let appBaseUrl = DEFAULT_BASE_URL;
+    let currentRoomCode = 'C101';
+    let currentRole = 'host'; // host | player | spectator
+    let currentView = 'home';
+
+    /* =========================================================================
+       2. C 語言關鍵字與常用函數資料庫（18 筆）
+    ========================================================================= */
+    const C_KEYWORDS = [
+      { word: 'int', cat: 'data', catName: '資料型別', origin: 'Integer（整數）', desc: '用來宣告整數型態的變數，通常佔用 4 個位元組。', example: 'int age = 18;\nprintf("%d", age);' },
+      { word: 'char', cat: 'data', catName: '資料型別', origin: 'Character（字元）', desc: '用來儲存單一 ASCII 字元，佔用 1 個位元組。', example: 'char grade = \'A\';\nprintf("%c", grade);' },
+      { word: 'float', cat: 'data', catName: '資料型別', origin: 'Floating point（浮點數）', desc: '宣告單精度浮點數，可儲存含小數點的數值（約 6~7 位有效數字）。', example: 'float pi = 3.14f;\nprintf("%.2f", pi);' },
+      { word: 'double', cat: 'data', catName: '資料型別', origin: 'Double precision（雙精度）', desc: '宣告雙精度浮點數，精度高於 float（約 15~16 位有效數字）。', example: 'double price = 99.95;\nprintf("%.2lf", price);' },
+      { word: 'if', cat: 'control', catName: '流程控制', origin: 'English "if"（如果）', desc: '條件判斷關鍵字，當括號內條件為真時執行對應程式區塊。', example: 'if (score >= 60) {\n  printf("及格");\n}' },
+      { word: 'else', cat: 'control', catName: '流程控制', origin: 'English "else"（否則）', desc: '搭配 if 使用，當 if 條件不成立時執行的替代區塊。', example: 'if (x > 0) printf("正數");\nelse printf("非正數");' },
+      { word: 'for', cat: 'control', catName: '流程控制', origin: 'English "for"（計次迴圈）', desc: '已知執行次數時最常用的迴圈結構，包含初始、條件與遞增。', example: 'for (int i = 0; i < 5; i++) {\n  printf("%d ", i);\n}' },
+      { word: 'while', cat: 'control', catName: '流程控制', origin: 'English "while"（當...時）', desc: '前測式條件迴圈，只要條件為真就持續重複執行。', example: 'while (n > 0) {\n  n--;\n}' },
+      { word: 'switch', cat: 'control', catName: '流程控制', origin: 'English "switch"（切換分支）', desc: '多條件分支判斷，依據整數或字元的值跳轉到對應 case。', example: 'switch (op) {\n  case \'+\': ans = a + b; break;\n}' },
+      { word: 'break', cat: 'control', catName: '流程控制', origin: 'English "break"（中斷跳出）', desc: '立即跳出當前的迴圈（for/while）或 switch 判斷區塊。', example: 'if (i == 3) break;' },
+      { word: 'continue', cat: 'control', catName: '流程控制', origin: 'English "continue"（繼續下輪）', desc: '跳過本次迴圈剩餘敘述，直接進入下一次迴圈條件判斷。', example: 'if (i % 2 == 0) continue;' },
+      { word: 'return', cat: 'func', catName: '函數 / 結構', origin: 'English "return"（回傳）', desc: '結束當前函數的執行，並可將結果值回傳給呼叫者。', example: 'int add(int a, int b) {\n  return a + b;\n}' },
+      { word: 'void', cat: 'func', catName: '函數 / 結構', origin: 'English "void"（空的/無）', desc: '表示函數沒有回傳值、沒有參數，或宣告泛型指標 void*。', example: 'void greet(void) {\n  printf("Hello");\n}' },
+      { word: 'struct', cat: 'func', catName: '函數 / 結構', origin: 'Structure（結構）', desc: '將不同型別的資料欄位組合成一個自訂的複合資料型態。', example: 'struct Student {\n  int id;\n  char name[20];\n};' },
+      { word: 'printf', cat: 'io', catName: '常用函數 / 記憶體', origin: 'Print Formatted（格式化輸出）', desc: '標準輸出函數（stdio.h），依指定格式將資料印到螢幕。', example: 'printf("總分: %d\\n", total);' },
+      { word: 'scanf', cat: 'io', catName: '常用函數 / 記憶體', origin: 'Scan Formatted（格式化輸入）', desc: '標準輸入函數（stdio.h），從鍵盤讀取資料並存入變數記憶體位址。', example: 'int x;\nscanf("%d", &x);' },
+      { word: 'malloc', cat: 'io', catName: '常用函數 / 記憶體', origin: 'Memory Allocation（記憶體配置）', desc: '動態配置指定位元組數的堆積記憶體（stdlib.h），回傳起始指標。', example: 'int *p = malloc(sizeof(int) * 5);' },
+      { word: 'free', cat: 'io', catName: '常用函數 / 記憶體', origin: 'English "free"（釋放）', desc: '釋放先前由 malloc/calloc 動態配置的記憶體（stdlib.h），避免洩漏。', example: 'free(p);\np = NULL;' }
+    ];
+
+    /* =========================================================================
+       3. 純 JavaScript 離線 QR Code 向量產生引擎（SVG，零外部依賴）
+       說明：採用標準 Byte 模式、Error Correction Level L (Version 1-6 自動選擇)
+    ========================================================================= */
+    const QRGen = (function () {
+      const EXP = new Array(512);
+      const LOG = new Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        EXP[i] = x;
+        LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+      function gmul(a, b) {
+        if (a === 0 || b === 0) return 0;
+        return EXP[LOG[a] + LOG[b]];
+      }
+
+      function rsGenPoly(deg) {
+        let p = [1];
+        for (let i = 0; i < deg; i++) {
+          const next = new Array(p.length + 1).fill(0);
+          for (let j = 0; j < p.length; j++) {
+            next[j] ^= p[j];
+            next[j + 1] ^= gmul(p[j], EXP[i]);
+          }
+          p = next;
+        }
+        return p;
+      }
+
+      function rsRemainder(data, ecLen) {
+        const gen = rsGenPoly(ecLen);
+        const msg = data.concat(new Array(ecLen).fill(0));
+        for (let i = 0; i < data.length; i++) {
+          const coef = msg[i];
+          if (coef !== 0) {
+            for (let j = 0; j < gen.length; j++) {
+              msg[i + j] ^= gmul(gen[j], coef);
+            }
+          }
+        }
+        return msg.slice(data.length);
+      }
+
+      // Version 1~6, ECL=L 容量與結構表 (dataCodewords, ecPerBlock, alignmentCenters)
+      const VERSIONS = [
+        null,
+        { size: 21, data: 19, ec: 7, align: [] },
+        { size: 25, data: 34, ec: 10, align: [6, 18] },
+        { size: 29, data: 55, ec: 15, align: [6, 22] },
+        { size: 33, data: 80, ec: 20, align: [6, 26] },
+        { size: 37, data: 108, ec: 26, align: [6, 30] },
+        { size: 41, data: 136, ec: 36, align: [6, 34] }
+      ];
+
+      function toUTF8Bytes(str) {
+        const out = [];
+        for (let i = 0; i < str.length; i++) {
+          let c = str.charCodeAt(i);
+          if (c < 0x80) out.push(c);
+          else if (c < 0x800) {
+            out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+          } else {
+            out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+          }
+        }
+        return out;
+      }
+
+      function encodeData(text) {
+        const bytes = toUTF8Bytes(text);
+        let ver = 1;
+        while (ver < VERSIONS.length && bytes.length + 2 > VERSIONS[ver].data) ver++;
+        if (ver >= VERSIONS.length) ver = VERSIONS.length - 1;
+        const info = VERSIONS[ver];
+
+        const bits = [];
+        const pushBits = (val, len) => {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+        };
+        pushBits(0b0100, 4); // Byte mode
+        pushBits(bytes.length, 8);
+        for (const b of bytes) pushBits(b, 8);
+        const maxBits = info.data * 8;
+        for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const codewords = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let byte = 0;
+          for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
+          codewords.push(byte);
+        }
+        const pads = [0xec, 0x11];
+        let pIdx = 0;
+        while (codewords.length < info.data) {
+          codewords.push(pads[pIdx % 2]);
+          pIdx++;
+        }
+
+        const ec = rsRemainder(codewords, info.ec);
+        return { ver, size: info.size, align: info.align, all: codewords.concat(ec) };
+      }
+
+      function buildMatrix(text) {
+        const { size, align, all } = encodeData(text);
+        const mat = Array.from({ length: size }, () => new Array(size).fill(null));
+        const fixed = Array.from({ length: size }, () => new Array(size).fill(false));
+
+        const setModule = (r, c, v, isFixed) => {
+          if (r < 0 || c < 0 || r >= size || c >= size) return;
+          mat[r][c] = v ? 1 : 0;
+          if (isFixed) fixed[r][c] = true;
+        };
+
+        const placeFinder = (r0, c0) => {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const rr = r0 + r, cc = c0 + c;
+              if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
+              const inOuter = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+              const isBorder = r === 0 || r === 6 || c === 0 || c === 6;
+              const isCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              setModule(rr, cc, inOuter && (isBorder || isCenter), true);
+            }
+          }
+        };
+
+        placeFinder(0, 0);
+        placeFinder(0, size - 7);
+        placeFinder(size - 7, 0);
+
+        // Alignment patterns
+        for (const r of align) {
+          for (const c of align) {
+            if ((r === 6 && c === 6) || (r === 6 && c === size - 7) || (r === size - 7 && c === 6)) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                setModule(r + dr, c + dc, dark, true);
+              }
+            }
+          }
+        }
+
+        // Timing patterns
+        for (let i = 8; i < size - 8; i++) {
+          setModule(6, i, i % 2 === 0, true);
+          setModule(i, 6, i % 2 === 0, true);
+        }
+
+        // Dark module
+        setModule(size - 8, 8, 1, true);
+
+        // Reserve format info
+        for (let i = 0; i < 9; i++) {
+          if (!fixed[8][i]) setModule(8, i, 0, true);
+          if (!fixed[i][8]) setModule(i, 8, 0, true);
+        }
+        for (let i = 0; i < 8; i++) {
+          setModule(8, size - 1 - i, 0, true);
+          if (i < 7) setModule(size - 1 - i, 8, 0, true);
+        }
+
+        // Place data bits
+        let bitIdx = 0;
+        const totalBits = all.length * 8;
+        let up = true;
+        for (let col = size - 1; col > 0; col -= 2) {
+          if (col === 6) col--;
+          for (let i = 0; i < size; i++) {
+            const r = up ? size - 1 - i : i;
+            for (let dc = 0; dc < 2; dc++) {
+              const c = col - dc;
+              if (!fixed[r][c]) {
+                let b = 0;
+                if (bitIdx < totalBits) {
+                  b = (all[bitIdx >> 3] >>> (7 - (bitIdx & 7))) & 1;
+                  bitIdx++;
+                }
+                // Mask pattern 0: (r + c) % 2 === 0
+                if ((r + c) % 2 === 0) b ^= 1;
+                mat[r][c] = b;
+              }
+            }
+          }
+          up = !up;
+        }
+
+        // Format info for ECL=L (01), Mask=0 (000) -> 0x77c4
+        const fmt = 0x77c4;
+        for (let i = 0; i < 15; i++) {
+          const bit = (fmt >>> i) & 1;
+          if (i < 6) mat[i][8] = bit;
+          else if (i < 8) mat[i + 1][8] = bit;
+          else mat[size - 15 + i][8] = bit;
+
+          if (i < 8) mat[8][size - 1 - i] = bit;
+          else if (i < 9) mat[8][15 - i] = bit;
+          else mat[8][14 - i] = bit;
+        }
+
+        return mat;
+      }
+
+      return {
+        toSVG(text) {
+          const mat = buildMatrix(text);
+          const n = mat.length;
+          const quiet = 2;
+          const total = n + quiet * 2;
+          let path = '';
+          for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+              if (mat[r][c] === 1) {
+                path += `M${c + quiet},${r + quiet}h1v1h-1z`;
+              }
+            }
+          }
+          return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${path}" fill="#000000"/></svg>`;
+        }
+      };
+    })();
+
+    /* =========================================================================
+       4. 音效 (Web Audio API) 與 語音朗讀 (Web Speech API)
+    ========================================================================= */
+    let isMuted = false;
+    let audioCtx = null;
+
+    function playTone(type) {
+      if (isMuted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'correct') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.25);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(640, now);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        }
+      } catch (e) {}
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      const btn = document.getElementById('btn-mute');
+      if (btn) btn.textContent = isMuted ? '🔇' : '🔊';
+      showToast(isMuted ? '已靜音' : '已開啟音效');
+    }
+
+    function speakWord(word) {
+      if (!('speechSynthesis' in window)) {
+        return showToast('您的瀏覽器不支援語音朗讀', true);
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(word);
+        utter.lang = 'en-US';
+        utter.rate = 0.85;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       5. Toast 提示與雙重相容剪貼簿複製
+    ========================================================================= */
+    let toastTimer = null;
+    function showToast(msg, isError) {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      box.textContent = msg;
+      box.className = `toast-anim fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-2xl border ${
+        isError
+          ? 'bg-rose-900/95 text-rose-100 border-rose-500'
+          : 'bg-emerald-900/95 text-emerald-100 border-emerald-500'
+      }`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2400);
+    }
+
+    function copyTextToClipboard(text, label) {
+      const fallbackCopy = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          playTone('click');
+          showToast(`已複製「${label}」連結！`);
+        } catch (err) {
+          showToast('複製失敗，請手動選取連結複製', true);
+        }
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => {
+            playTone('click');
+            showToast(`已複製「${label}」連結！`);
+          })
+          .catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    }
+
+    /* =========================================================================
+       6. 基準網址管理與全頁 QR Code 繪製
+    ========================================================================= */
+    function loadSavedBaseUrl() {
+      try {
+        const saved = (localStorage.getItem(SAVED_URL_KEY) || '').trim();
+        if (saved && /^https?:\/\//i.test(saved)) {
+          appBaseUrl = saved.split('?')[0];
+        } else {
+          appBaseUrl = DEFAULT_BASE_URL;
+        }
+      } catch (e) {
+        appBaseUrl = DEFAULT_BASE_URL;
+      }
+      const input = document.getElementById('base-url-input');
+      if (input) input.value = appBaseUrl;
+    }
+
+    function getModeUrl(modeKey) {
+      const base = (appBaseUrl && /^https?:\/\//i.test(appBaseUrl)) ? appBaseUrl : DEFAULT_BASE_URL;
+      const map = {
+        learn: `${base}?mode=learn`,
+        solo: `${base}?mode=solo`,
+        player: `${base}?mode=multi&role=player&room=${currentRoomCode}`,
+        spectator: `${base}?mode=multi&role=spectator&room=${currentRoomCode}`
+      };
+      return map[modeKey] || base;
+    }
+
+    function copyModeLink(modeKey, label) {
+      copyTextToClipboard(getModeUrl(modeKey), label);
+    }
+
+    function renderSingleQR(qrId, linkId, url) {
+      const qrEl = document.getElementById(qrId);
+      if (qrEl) qrEl.innerHTML = QRGen.toSVG(url);
+      const linkEl = document.getElementById(linkId);
+      if (linkEl) {
+        linkEl.href = url;
+        linkEl.textContent = url;
+      }
+    }
+
+    function renderAllQRCodes() {
+      renderSingleQR('qr-learn', 'link-learn', getModeUrl('learn'));
+      renderSingleQR('qr-solo', 'link-solo', getModeUrl('solo'));
+      renderSingleQR('qr-player', 'link-player', getModeUrl('player'));
+      renderSingleQR('qr-spectator', 'link-spectator', getModeUrl('spectator'));
+
+      renderSingleQR('sidebar-qr-player', 'sidebar-link-player', getModeUrl('player'));
+      renderSingleQR('sidebar-qr-spectator', 'sidebar-link-spectator', getModeUrl('spectator'));
+
+      const ids = ['home-room-code', 'sidebar-room-code', 'host-room-code', 'player-join-room', 'spec-room-code'];
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = currentRoomCode;
+      });
+    }
+
+    function regenerateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'C';
+      for (let i = 0; i < 3; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      currentRoomCode = code;
+      renderAllQRCodes();
+      broadcastState();
+      playTone('click');
+      showToast(`已更換房間代碼為 ${currentRoomCode}`);
+    }
+
+    function openSettingsModal() {
+      const input = document.getElementById('base-url-input');
+      if (input) input.value = appBaseUrl;
+      const m = document.getElementById('settings-modal');
+      if (m) m.classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      const m = document.getElementById('settings-modal');
+      if (m) m.classList.add('hidden');
+    }
+
+    function resetBaseUrlToDefault() {
+      appBaseUrl = DEFAULT_BASE_URL;
+      try { localStorage.removeItem(SAVED_URL_KEY); } catch (e) {}
+      const input = document.getElementById('base-url-input');
+      if (input) input.value = DEFAULT_BASE_URL;
+      renderAllQRCodes();
+      closeSettingsModal();
+      showToast('已恢復預設基準網址！');
+    }
+
+    function applyCustomBaseUrl() {
+      const input = document.getElementById('base-url-input');
+      const val = input ? input.value.trim() : '';
+      if (!/^https?:\/\//i.test(val)) {
+        return showToast('請輸入以 http:// 或 https:// 開頭的完整網址', true);
+      }
+      appBaseUrl = val.split('?')[0];
+      try { localStorage.setItem(SAVED_URL_KEY, appBaseUrl); } catch (e) {}
+      renderAllQRCodes();
+      closeSettingsModal();
+      playTone('click');
+      showToast('已更新並記憶網址，所有 QR Code 已重繪！');
+    }
+
+    /* =========================================================================
+       7. 畫面切換與常駐側邊欄
+    ========================================================================= */
+    function switchView(viewName) {
+      const allViews = ['home', 'learn', 'solo-setup', 'solo-play', 'solo-result', 'host', 'player', 'spectator'];
+      allViews.forEach((v) => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.add('hidden');
+      });
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('hidden');
+      currentView = viewName;
+
+      // 首頁隱藏側邊欄，進入任一模式顯示側邊欄
+      const sidebar = document.getElementById('qr-sidebar');
+      const mobileBtn = document.getElementById('btn-mobile-qr');
+      if (sidebar) {
+        if (viewName === 'home') {
+          sidebar.classList.add('hidden');
+          sidebar.classList.remove('open');
+          if (mobileBtn) mobileBtn.classList.add('hidden');
+        } else {
+          sidebar.classList.remove('hidden');
+          if (mobileBtn) mobileBtn.classList.remove('hidden');
+        }
+      }
+
+      if (viewName === 'learn') renderEncyclopedia('all');
+      if (viewName === 'host') renderHostMonitor();
+      if (viewName === 'spectator') renderSpectatorView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleQrSidebar() {
+      const sb = document.getElementById('qr-sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (!sb) return;
+      const opening = !sb.classList.contains('open');
+      sb.classList.toggle('open', opening);
+      if (bd) bd.classList.toggle('hidden', !opening);
+    }
+
+    /* =========================================================================
+       8. 學習圖鑑邏輯
+    ========================================================================= */
+    function renderEncyclopedia(cat) {
+      const grid = document.getElementById('encyclopedia-grid');
+      if (!grid) return;
+      const list = cat === 'all' ? C_KEYWORDS : C_KEYWORDS.filter((k) => k.cat === cat);
+      grid.innerHTML = list.map((item) => `
+        <div class="tech-card p-4 space-y-3 flex flex-col justify-between">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <code class="text-xl font-black text-sky-300 font-mono">${item.word}</code>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-300">${item.catName}</span>
+              </div>
+              <button onclick="speakWord('${item.word}')" class="btn-tech px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/40 text-indigo-200">
+                🔊 朗讀
+              </button>
+            </div>
+            <p class="text-xs text-amber-300/90"><strong>詞源：</strong>${item.origin}</p>
+            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${item.desc}</p>
+          </div>
+          <pre class="tech-sub p-3 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed">${item.example}</pre>
+        </div>
+      `).join('');
+    }
+
+    function filterEncyclopedia(cat) {
+      document.querySelectorAll('.enc-filter').forEach((btn) => {
+        const active = btn.getAttribute('data-cat') === cat;
+        btn.className = active
+          ? 'enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white'
+          : 'enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600';
+      });
+      renderEncyclopedia(cat);
+      playTone('click');
+    }
+
+    /* =========================================================================
+       9. 單人挑戰邏輯（混合聽音拼字 / 聽音辨義 / 看用途選字）
+    ========================================================================= */
+    let soloConfig = { count: 5, time: 15 };
+    let soloQuestions = [];
+    let soloIdx = 0;
+    let soloScore = 0;
+    let soloTimerId = null;
+    let soloTimeLeft = 15;
+    let soloLocked = false;
+    let soloReview = [];
+    let soloSpellInput = [];
+    let soloSpellBank = [];
+
+    function selectSoloOption(key, val) {
+      soloConfig[key] = val;
+      if (key === 'count') {
+        [5, 10].forEach((n) => {
+          const b = document.getElementById(`solo-count-${n}`);
+          if (b) b.className = n === val
+            ? 'btn-tech py-3 rounded-xl font-bold border bg-sky-600 border-sky-400 text-white'
+            : 'btn-tech py-3 rounded-xl font-bold border bg-slate-800 border-slate-600 text-slate-300';
+        });
+      } else {
+        [10, 15, 20].forEach((n) => {
+          const b = document.getElementById(`solo-time-${n}`);
+          if (b) b.className = n === val
+            ? 'btn-tech py-3 rounded-xl font-bold border bg-sky-600 border-sky-400 text-white'
+            : 'btn-tech py-3 rounded-xl font-bold border bg-slate-800 border-slate-600 text-slate-300';
+        });
+      }
+      playTone('click');
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildQuestion(item, type) {
+      const distractors = shuffle(C_KEYWORDS.filter((k) => k.word !== item.word)).slice(0, 3);
+      const options = shuffle([item, ...distractors]);
+      if (type === 'spell') {
+        return { item, type: 'spell', typeName: '聽音拼字排列', prompt: `請聽發音，並依序排列出正確的 C 語言關鍵字：`, options: [] };
+      }
+      if (type === 'listen') {
+        return { item, type: 'listen', typeName: '聽音辨義', prompt: `請聽發音，選出正確的用途說明：`, options };
+      }
+      return { item, type: 'desc', typeName: '看用途選字', prompt: `以下描述對應哪一個 C 語言關鍵字 / 函數？\n「${item.desc}」`, options };
+    }
+
+    function startSoloGame() {
+      const picked = shuffle(C_KEYWORDS).slice(0, soloConfig.count);
+      const types = ['desc', 'listen', 'spell'];
+      soloQuestions = picked.map((it, idx) => buildQuestion(it, types[idx % types.length]));
+      soloIdx = 0;
+      soloScore = 0;
+      soloReview = [];
+      switchView('solo-play');
+      renderSoloQuestion();
+    }
+
+    function renderSoloQuestion() {
+      clearInterval(soloTimerId);
+      soloLocked = false;
+      const q = soloQuestions[soloIdx];
+      soloTimeLeft = soloConfig.time;
+
+      document.getElementById('solo-q-progress').textContent = `第 ${soloIdx + 1} / ${soloQuestions.length} 題`;
+      document.getElementById('solo-q-type').textContent = q.typeName;
+      document.getElementById('solo-score').textContent = soloScore;
+      document.getElementById('solo-prompt-text').textContent = q.prompt;
+      document.getElementById('solo-timer').textContent = `${soloTimeLeft}s`;
+      document.getElementById('solo-feedback').classList.add('hidden');
+      document.getElementById('solo-next-btn').classList.add('hidden');
+
+      const speakBtn = document.getElementById('solo-speak-btn');
+      const optArea = document.getElementById('solo-options-area');
+      const spellArea = document.getElementById('solo-spell-area');
+
+      if (q.type === 'listen' || q.type === 'spell') {
+        speakBtn.classList.remove('hidden');
+        setTimeout(() => speakWord(q.item.word), 200);
+      } else {
+        speakBtn.classList.add('hidden');
+      }
+
+      if (q.type === 'spell') {
+        optArea.classList.add('hidden');
+        spellArea.classList.remove('hidden');
+        soloSpellInput = [];
+        soloSpellBank = shuffle(q.item.word.split('').map((ch, idx) => ({ ch, id: idx, used: false })));
+        renderSoloSpell();
+      } else {
+        spellArea.classList.add('hidden');
+        optArea.classList.remove('hidden');
+        optArea.innerHTML = q.options.map((opt) => {
+          const label = q.type === 'listen' ? opt.desc : opt.word;
+          return `<button onclick="answerSoloChoice('${opt.word}')" class="btn-tech text-left p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm text-slate-100 font-semibold leading-snug">${label}</button>`;
+        }).join('');
+      }
+
+      soloTimerId = setInterval(() => {
+        if (soloLocked) return;
+        soloTimeLeft--;
+        document.getElementById('solo-timer').textContent = `${soloTimeLeft}s`;
+        if (soloTimeLeft <= 0) {
+          clearInterval(soloTimerId);
+          finishSoloAnswer(false, '(超時未作答)');
+        }
+      }, 1000);
+    }
+
+    function speakCurrentSoloWord() {
+      if (soloQuestions[soloIdx]) speakWord(soloQuestions[soloIdx].item.word);
+    }
+
+    function renderSoloSpell() {
+      const slots = document.getElementById('solo-spell-slots');
+      const bank = document.getElementById('solo-spell-bank');
+      slots.innerHTML = soloSpellInput.length
+        ? soloSpellInput.map((o, idx) => `<span onclick="removeSoloSpellChar(${idx})" class="letter-tile bg-sky-700 border-sky-400">${o.ch}</span>`).join('')
+        : '<span class="text-xs text-slate-500">請點擊下方字母依序排列</span>';
+      bank.innerHTML = soloSpellBank.map((o) => `<button onclick="pickSoloSpellChar(${o.id})" class="letter-tile ${o.used ? 'used' : ''}">${o.ch}</button>`).join('');
+    }
+
+    function pickSoloSpellChar(id) {
+      if (soloLocked) return;
+      const obj = soloSpellBank.find((o) => o.id === id);
+      if (!obj || obj.used) return;
+      obj.used = true;
+      soloSpellInput.push(obj);
+      playTone('click');
+      renderSoloSpell();
+    }
+
+    function removeSoloSpellChar(idx) {
+      if (soloLocked) return;
+      const removed = soloSpellInput.splice(idx, 1)[0];
+      if (removed) removed.used = false;
+      renderSoloSpell();
+    }
+
+    function clearSoloSpell() {
+      if (soloLocked) return;
+      soloSpellInput = [];
+      soloSpellBank.forEach((o) => (o.used = false));
+      renderSoloSpell();
+    }
+
+    function submitSoloSpell() {
+      if (soloLocked) return;
+      const ans = soloSpellInput.map((o) => o.ch).join('');
+      const q = soloQuestions[soloIdx];
+      finishSoloAnswer(ans === q.item.word, ans || '(空白)');
+    }
+
+    function answerSoloChoice(word) {
+      if (soloLocked) return;
+      const q = soloQuestions[soloIdx];
+      finishSoloAnswer(word === q.item.word, word);
+    }
+
+    function finishSoloAnswer(isCorrect, userAns) {
+      soloLocked = true;
+      clearInterval(soloTimerId);
+      const q = soloQuestions[soloIdx];
+      if (isCorrect) {
+        soloScore++;
+        playTone('correct');
+      } else {
+        playTone('wrong');
+      }
+      document.getElementById('solo-score').textContent = soloScore;
+      soloReview.push({ word: q.item.word, desc: q.item.desc, typeName: q.typeName, userAns, isCorrect });
+
+      const fb = document.getElementById('solo-feedback');
+      fb.classList.remove('hidden');
+      if (isCorrect) {
+        fb.className = 'rounded-xl p-3 text-sm font-semibold text-center border bg-emerald-900/40 border-emerald-500 text-emerald-300';
+        fb.innerHTML = `✅ 答對了！正確關鍵字：<code class="font-mono font-bold">${q.item.word}</code>`;
+      } else {
+        fb.className = 'rounded-xl p-3 text-sm font-semibold text-center border bg-rose-900/40 border-rose-500 text-rose-300';
+        fb.innerHTML = `❌ 答錯了（您的作答：${userAns}）。正確答案：<code class="font-mono font-bold">${q.item.word}</code>（${q.item.desc}）`;
+      }
+      document.getElementById('solo-next-btn').classList.remove('hidden');
+    }
+
+    function nextSoloQuestion() {
+      soloIdx++;
+      if (soloIdx >= soloQuestions.length) {
+        showSoloResult();
+      } else {
+        renderSoloQuestion();
+      }
+    }
+
+    function showSoloResult() {
+      switchView('solo-result');
+      document.getElementById('solo-final-score').textContent = `${soloScore} / ${soloQuestions.length}`;
+      const rate = soloScore / soloQuestions.length;
+      document.getElementById('solo-final-comment').textContent =
+        rate === 1 ? '太厲害了，全部答對！' : rate >= 0.6 ? '表現不錯，複習錯題會更強！' : '建議先到「學習圖鑑」複習一次再來挑戰！';
+      document.getElementById('solo-review-list').innerHTML = soloReview.map((r, i) => `
+        <div class="tech-sub p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="font-bold ${r.isCorrect ? 'text-emerald-400' : 'text-rose-400'}">${r.isCorrect ? '✅' : '❌'} 第 ${i + 1} 題（${r.typeName}）</span>
+            <p class="text-slate-200 mt-1">正確答案：<code class="font-mono text-sky-300 font-bold">${r.word}</code> — ${r.desc}</p>
+          </div>
+          <span class="text-slate-400 shrink-0">作答：${r.userAns}</span>
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================================
+       10. 多人對戰、即時監控、踢除玩家與 BroadcastChannel 同步
+    ========================================================================= */
+    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('c_lang_game_sync_channel') : null;
+    let multiState = {
+      status: 'waiting', // waiting | playing | finished
+      mode: 'sync', // sync | buzz
+      totalQuestions: 5,
+      timeLimit: 15,
+      currentIndex: -1,
+      timeLeft: 0,
+      buzzerId: null,
+      questions: [],
+      players: {} // id -> { id, name, score, status, correctCount, history: [] }
+    };
+    let hostTimerId = null;
+    let monitorMode = 'all';
+    let myPlayerId = null;
+    let myPlayerName = '';
+
+    function broadcastState() {
+      if (!bc) return;
+      try {
+        bc.postMessage({ type: 'SYNC_STATE', room: currentRoomCode, state: multiState });
+      } catch (e) {}
+    }
+
+    function openHostRoom() {
+      currentRole = 'host';
+      switchView('host');
+      renderHostMonitor();
+    }
+
+    function updateHostSettings() {
+      multiState.mode = document.getElementById('host-mode-select').value;
+      multiState.totalQuestions = Number(document.getElementById('host-count-select').value);
+      multiState.timeLimit = Number(document.getElementById('host-time-select').value);
+      broadcastState();
+    }
+
+    function addSimulatedPlayer() {
+      const names = ['小明', '小華', '雅婷', '建宏', '冠宇', '詩涵'];
+      const id = 'sim_' + Math.random().toString(36).slice(2, 7);
+      const name = names[Math.floor(Math.random() * names.length)] + Math.floor(Math.random() * 90 + 10);
+      multiState.players[id] = { id, name, score: 0, status: '等待中', correctCount: 0, history: [], isSim: true };
+      playTone('click');
+      renderHostMonitor();
+      broadcastState();
+      showToast(`已新增測試玩家：${name}`);
+    }
+
+    function kickPlayer(playerId) {
+      const p = multiState.players[playerId];
+      if (!p) return;
+      const name = p.name;
+      delete multiState.players[playerId];
+      if (bc) {
+        try {
+          bc.postMessage({ type: 'KICK_PLAYER', room: currentRoomCode, playerId });
+        } catch (e) {}
+      }
+      playTone('wrong');
+      renderHostMonitor();
+      broadcastState();
+      showToast(`已移除玩家：${name}`);
+    }
+
+    function resetMultiRoom() {
+      clearInterval(hostTimerId);
+      multiState.status = 'waiting';
+      multiState.currentIndex = -1;
+      multiState.buzzerId = null;
+      multiState.questions = [];
+      Object.values(multiState.players).forEach((p) => {
+        p.score = 0;
+        p.correctCount = 0;
+        p.status = '等待中';
+        p.history = [];
+      });
+      document.getElementById('host-question-box').classList.add('hidden');
+      document.getElementById('host-leaderboard-box').classList.add('hidden');
+      document.getElementById('btn-sim-answer').classList.add('hidden');
+      document.getElementById('host-action-btn').textContent = '▶ 開始對戰';
+      renderHostMonitor();
+      broadcastState();
+      showToast('已重置房間狀態');
+    }
+
+    function hostStartOrNext() {
+      if (multiState.status === 'waiting' || multiState.status === 'finished') {
+        updateHostSettings();
+        const picked = shuffle(C_KEYWORDS).slice(0, multiState.totalQuestions);
+        multiState.questions = picked.map((it) => {
+          const distractors = shuffle(C_KEYWORDS.filter((k) => k.word !== it.word)).slice(0, 3);
+          return { word: it.word, desc: it.desc, options: shuffle([it.word, ...distractors.map((d) => d.word)]) };
+        });
+        multiState.status = 'playing';
+        multiState.currentIndex = -1;
+        document.getElementById('host-leaderboard-box').classList.add('hidden');
+      }
+
+      multiState.currentIndex++;
+      if (multiState.currentIndex >= multiState.questions.length) {
+        finishMultiGame();
+        return;
+      }
+
+      startHostQuestionRound();
+    }
+
+    function startHostQuestionRound() {
+      clearInterval(hostTimerId);
+      const q = multiState.questions[multiState.currentIndex];
+      multiState.timeLeft = multiState.timeLimit;
+      multiState.buzzerId = null;
+
+      Object.values(multiState.players).forEach((p) => {
+        p.status = multiState.mode === 'buzz' ? '等待搶答' : '作答中';
+      });
+
+      document.getElementById('host-question-box').classList.remove('hidden');
+      document.getElementById('btn-sim-answer').classList.remove('hidden');
+      document.getElementById('host-q-badge').textContent = `第 ${multiState.currentIndex + 1} / ${multiState.questions.length} 題`;
+      document.getElementById('host-q-prompt').textContent = `哪一個關鍵字 / 函數符合：「${q.desc}」？`;
+      document.getElementById('host-q-answer').textContent = q.word;
+      document.getElementById('host-q-options').innerHTML = q.options.map((op) => `<div class="tech-sub p-2 text-center font-mono ${op === q.word ? 'border-emerald-500 text-emerald-300' : 'text-slate-300'}">${op}</div>`).join('');
+      document.getElementById('host-timer').textContent = `${multiState.timeLeft}s`;
+      document.getElementById('host-action-btn').textContent = (multiState.currentIndex + 1 === multiState.questions.length) ? '🏁 結束並顯示排行' : '⏭ 下一題';
+
+      renderHostMonitor();
+      broadcastState();
+
+      hostTimerId = setInterval(() => {
+        multiState.timeLeft--;
+        document.getElementById('host-timer').textContent = `${multiState.timeLeft}s`;
+        broadcastState();
+        if (multiState.timeLeft <= 0) {
+          clearInterval(hostTimerId);
+          handleRoundTimeout();
+        }
+      }, 1000);
+    }
+
+    function handleRoundTimeout() {
+      const qIdx = multiState.currentIndex;
+      const q = multiState.questions[qIdx];
+      Object.values(multiState.players).forEach((p) => {
+        const answered = p.history.some((h) => h.qIndex === qIdx);
+        if (!answered && multiState.mode === 'sync') {
+          p.score -= 1;
+          p.status = '超時 (-1)';
+          p.history.push({ qIndex: qIdx, word: q.word, choice: '(超時)', isCorrect: false, delta: -1, elapsed: multiState.timeLimit });
+        }
+      });
+      renderHostMonitor();
+      broadcastState();
+    }
+
+    function simulateAllAnswers() {
+      if (multiState.status !== 'playing') return;
+      const qIdx = multiState.currentIndex;
+      const q = multiState.questions[qIdx];
+      Object.values(multiState.players).forEach((p) => {
+        if (!p.isSim) return;
+        if (p.history.some((h) => h.qIndex === qIdx)) return;
+        const ok = Math.random() > 0.35;
+        const choice = ok ? q.word : q.options.find((o) => o !== q.word);
+        recordPlayerAnswer(p.id, qIdx, choice);
+      });
+      playTone('click');
+      showToast('已模擬所有測試玩家作答！');
+    }
+
+    function recordPlayerAnswer(playerId, qIdx, choice) {
+      const p = multiState.players[playerId];
+      const q = multiState.questions[qIdx];
+      if (!p || !q || p.history.some((h) => h.qIndex === qIdx)) return;
+      const isCorrect = choice === q.word;
+      const delta = isCorrect ? 1 : -1;
+      p.score += delta;
+      if (isCorrect) p.correctCount++;
+      p.status = isCorrect ? '答對 (+1)' : '答錯 (-1)';
+      p.history.push({
+        qIndex: qIdx,
+        word: q.word,
+        choice,
+        isCorrect,
+        delta,
+        elapsed: Math.max(1, multiState.timeLimit - multiState.timeLeft)
+      });
+      renderHostMonitor();
+      broadcastState();
+    }
+
+    function finishMultiGame() {
+      clearInterval(hostTimerId);
+      multiState.status = 'finished';
+      document.getElementById('host-question-box').classList.add('hidden');
+      document.getElementById('btn-sim-answer').classList.add('hidden');
+      document.getElementById('host-action-btn').textContent = '▶ 再開新局';
+
+      const sorted = Object.values(multiState.players).sort((a, b) => b.score - a.score);
+      const box = document.getElementById('host-leaderboard-box');
+      const list = document.getElementById('host-leaderboard-list');
+      box.classList.remove('hidden');
+      list.innerHTML = sorted.length
+        ? sorted.map((p, i) => `
+          <div class="tech-sub px-4 py-2.5 flex items-center justify-between text-sm">
+            <span class="font-bold text-slate-100">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`} ${p.name}</span>
+            <span class="font-mono font-black ${p.score >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${p.score} 分</span>
+          </div>
+        `).join('')
+        : '<p class="text-center text-xs text-slate-400">尚無玩家參與本局</p>';
+      broadcastState();
+    }
+
+    function setMonitorMode(mode) {
+      monitorMode = mode;
+      document.getElementById('btn-mon-all').className = mode === 'all'
+        ? 'btn-tech px-3 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white'
+        : 'btn-tech px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-600 text-slate-300';
+      document.getElementById('btn-mon-single').className = mode === 'single'
+        ? 'btn-tech px-3 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white'
+        : 'btn-tech px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-600 text-slate-300';
+      document.getElementById('monitor-all-view').classList.toggle('hidden', mode !== 'all');
+      document.getElementById('monitor-single-view').classList.toggle('hidden', mode !== 'single');
+      renderHostMonitor();
+    }
+
+    function inspectPlayer(playerId) {
+      setMonitorMode('single');
+      const sel = document.getElementById('monitor-player-select');
+      if (sel) sel.value = playerId;
+      renderHostMonitor();
+    }
+
+    function renderHostMonitor() {
+      const players = Object.values(multiState.players);
+      document.getElementById('host-player-count').textContent = `${players.length} 位玩家`;
+
+      // 全員總覽
+      const grid = document.getElementById('host-player-grid');
+      if (grid) {
+        grid.innerHTML = players.length
+          ? players.map((p) => {
+            const total = p.history.length;
+            const rate = total ? Math.round((p.correctCount / total) * 100) : 0;
+            return `
+              <div class="tech-sub p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <strong class="text-sm text-slate-100 truncate">${p.name}</strong>
+                  <span class="font-mono font-black text-sm ${p.score >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${p.score} 分</span>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>狀態：<strong class="text-sky-300">${p.status}</strong></span>
+                  <span>答對率：${rate}%</span>
+                </div>
+                <div class="flex gap-2 pt-1">
+                  <button onclick="inspectPlayer('${p.id}')" class="btn-tech flex-1 py-1 rounded text-[11px] font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100">檢視歷程</button>
+                  <button onclick="kickPlayer('${p.id}')" class="btn-tech px-2.5 py-1 rounded text-[11px] font-bold bg-rose-600/80 hover:bg-rose-500 text-white">移除</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+          : '<div class="col-span-full text-center py-6 text-xs text-slate-400">目前尚無玩家加入，可掃描右側 QR Code 或點擊「+ 新增測試玩家」。</div>';
+      }
+
+      // 單人詳情檢視
+      const sel = document.getElementById('monitor-player-select');
+      const detail = document.getElementById('monitor-single-detail');
+      if (sel && detail) {
+        const prev = sel.value;
+        sel.innerHTML = players.map((p) => `<option value="${p.id}">${p.name}（${p.score} 分）</option>`).join('');
+        if (prev && multiState.players[prev]) sel.value = prev;
+        const target = multiState.players[sel.value];
+        if (!target) {
+          detail.innerHTML = '<p class="text-xs text-slate-400 text-center">尚無可檢視的玩家。</p>';
+        } else {
+          detail.innerHTML = `
+            <div class="flex items-center justify-between pb-2 border-b border-slate-700">
+              <div>
+                <strong class="text-base text-amber-300">${target.name}</strong>
+                <span class="ml-2 text-xs text-slate-400">目前分數：${target.score}</span>
+              </div>
+              <button onclick="kickPlayer('${target.id}')" class="btn-tech px-3 py-1 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white">移除此玩家</button>
+            </div>
+            <div class="space-y-2">
+              ${target.history.length
+                ? target.history.map((h) => `
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-900/70 px-3 py-2 rounded-lg border border-slate-700">
+                    <span>第 ${h.qIndex + 1} 題：<code class="text-sky-300">${h.word}</code></span>
+                    <span>作答：<strong>${h.choice}</strong>（${h.elapsed}s）</span>
+                    <span class="font-bold ${h.isCorrect ? 'text-emerald-400' : 'text-rose-400'}">${h.isCorrect ? '✅ +1' : '❌ -1'}</span>
+                  </div>
+                `).join('')
+                : '<p class="text-xs text-slate-400">尚無作答紀錄。</p>'}
+            </div>
+          `;
+        }
+      }
+    }
+
+    /* =========================================================================
+       11. 挑戰者與觀戰者端互動
+    ========================================================================= */
+    function enterPlayerJoinScreen() {
+      currentRole = 'player';
+      switchView('player');
+      document.getElementById('player-join-box').classList.remove('hidden');
+      document.getElementById('player-game-box').classList.add('hidden');
+    }
+
+    function joinAsPlayer() {
+      const name = (document.getElementById('player-name-input').value || '').trim();
+      if (!name) return showToast('請輸入您的暱稱！', true);
+      myPlayerId = 'pl_' + Math.random().toString(36).slice(2, 8);
+      myPlayerName = name;
+      multiState.players[myPlayerId] = { id: myPlayerId, name, score: 0, status: '等待中', correctCount: 0, history: [] };
+      document.getElementById('player-my-name').textContent = name;
+      document.getElementById('player-join-box').classList.add('hidden');
+      document.getElementById('player-game-box').classList.remove('hidden');
+      if (bc) bc.postMessage({ type: 'PLAYER_JOIN', room: currentRoomCode, player: multiState.players[myPlayerId] });
+      playTone('click');
+      showToast(`歡迎加入，${name}！`);
+    }
+
+    function playerBuzzIn() {
+      if (bc) bc.postMessage({ type: 'PLAYER_BUZZ', room: currentRoomCode, playerId: myPlayerId });
+    }
+
+    function playerSubmitAnswer(choice) {
+      if (!myPlayerId || multiState.status !== 'playing') return;
+      const qIdx = multiState.currentIndex;
+      if (bc) bc.postMessage({ type: 'PLAYER_ANSWER', room: currentRoomCode, playerId: myPlayerId, qIdx, choice });
+      recordPlayerAnswer(myPlayerId, qIdx, choice);
+      const ok = choice === multiState.questions[qIdx].word;
+      playTone(ok ? 'correct' : 'wrong');
+      const fb = document.getElementById('player-feedback');
+      fb.classList.remove('hidden');
+      fb.className = `rounded-xl p-3 text-center text-sm font-bold border ${ok ? 'bg-emerald-900/40 border-emerald-500 text-emerald-300' : 'bg-rose-900/40 border-rose-500 text-rose-300'}`;
+      fb.textContent = ok ? '✅ 答對！獲得 +1 分' : `❌ 答錯！扣 1 分（正解：${multiState.questions[qIdx].word}）`;
+    }
+
+    function syncPlayerUI() {
+      const me = myPlayerId ? multiState.players[myPlayerId] : null;
+      if (me) document.getElementById('player-my-score').textContent = me.score;
+      document.getElementById('player-timer').textContent = multiState.status === 'playing' ? `${multiState.timeLeft}s` : '--';
+
+      const msg = document.getElementById('player-status-msg');
+      const active = document.getElementById('player-active-q');
+      if (multiState.status === 'playing' && multiState.currentIndex >= 0) {
+        const q = multiState.questions[multiState.currentIndex];
+        msg.classList.add('hidden');
+        active.classList.remove('hidden');
+        document.getElementById('player-q-num').textContent = `第 ${multiState.currentIndex + 1} / ${multiState.questions.length} 題`;
+        document.getElementById('player-q-prompt').textContent = `「${q.desc}」`;
+        document.getElementById('player-options-grid').innerHTML = q.options.map((op) => `
+          <button onclick="playerSubmitAnswer('${op}')" class="btn-tech p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-mono font-bold text-slate-100">${op}</button>
+        `).join('');
+      } else {
+        active.classList.add('hidden');
+        msg.classList.remove('hidden');
+        msg.textContent = multiState.status === 'finished' ? '🏁 對戰已結束！感謝參與！' : '⏳ 等待主持人開始對戰...';
+      }
+    }
+
+    function enterSpectatorMode() {
+      currentRole = 'spectator';
+      switchView('spectator');
+      renderSpectatorView();
+    }
+
+    function renderSpectatorView() {
+      document.getElementById('spec-timer').textContent = multiState.status === 'playing' ? `${multiState.timeLeft}s` : '--';
+      const qa = document.getElementById('spec-question-area');
+      if (multiState.status === 'playing' && multiState.currentIndex >= 0) {
+        const q = multiState.questions[multiState.currentIndex];
+        qa.innerHTML = `<span class="text-xs px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold">第 ${multiState.currentIndex + 1} / ${multiState.questions.length} 題</span><p class="text-base font-bold text-slate-100 mt-2">「${q.desc}」</p><p class="text-xs text-slate-400">選項：${q.options.join(' / ')}</p>`;
+      } else {
+        qa.innerHTML = '<p class="text-sm text-slate-400">等待主持人出題中，畫面將即時同步題目與排行榜（所有作答按鈕已鎖定）。</p>';
+      }
+
+      const sorted = Object.values(multiState.players).sort((a, b) => b.score - a.score);
+      document.getElementById('spec-leaderboard').innerHTML = sorted.length
+        ? sorted.map((p, i) => `
+          <div class="tech-sub px-4 py-2.5 flex items-center justify-between text-sm">
+            <span class="font-bold text-slate-100">#${i + 1} ${p.name}</span>
+            <span class="font-mono font-black ${p.score >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${p.score} 分</span>
+          </div>
+        `).join('')
+        : '<p class="text-xs text-slate-400 text-center">尚無玩家在線</p>';
+    }
+
+    function closeKickedModal() {
+      document.getElementById('kicked-modal').classList.add('hidden');
+      myPlayerId = null;
+      switchView('home');
+    }
+
+    if (bc) {
+      bc.onmessage = (ev) => {
+        const data = ev.data || {};
+        if (data.room !== currentRoomCode) return;
+        if (data.type === 'SYNC_STATE' && currentRole !== 'host') {
+          multiState = data.state;
+          if (currentView === 'player') syncPlayerUI();
+          if (currentView === 'spectator') renderSpectatorView();
+        } else if (data.type === 'PLAYER_JOIN' && currentRole === 'host') {
+          multiState.players[data.player.id] = data.player;
+          renderHostMonitor();
+          broadcastState();
+        } else if (data.type === 'PLAYER_ANSWER' && currentRole === 'host') {
+          recordPlayerAnswer(data.playerId, data.qIdx, data.choice);
+        } else if (data.type === 'KICK_PLAYER' && data.playerId === myPlayerId) {
+          document.getElementById('kicked-modal').classList.remove('hidden');
+        }
+      };
+    }
+
+    /* =========================================================================
+       12. 初始化與 URL 參數自動導流（完整 try-catch 防護）
+    ========================================================================= */
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        loadSavedBaseUrl();
+        const params = new URLSearchParams(window.location.search);
+        const roomParam = params.get('room');
+        if (roomParam) currentRoomCode = roomParam.toUpperCase();
+
+        renderAllQRCodes();
+
+        const mode = params.get('mode');
+        const role = params.get('role');
+        if (mode === 'learn') {
+          switchView('learn');
+        } else if (mode === 'solo') {
+          switchView('solo-setup');
+        } else if (mode === 'multi' && role === 'player') {
+          enterPlayerJoinScreen();
+        } else if (mode === 'multi' && role === 'spectator') {
+          enterSpectatorMode();
+        } else {
+          switchView('home');
+        }
+      } catch (err) {
+        console.error('初始化錯誤：', err);
+        showToast('應用程式初始化時發生異常，已啟用安全模式', true);
+      }
+    });
+  </script>
+</body>
+</html>
