@@ -1013,10 +1013,13 @@
       </div>
       <div style="background:var(--bg-main); border:1px solid var(--border); border-radius:10px; padding:12px;" class="mb-3">
         <strong style="font-size:13px; color:#fff;">🌐 自訂系統網址（自動記憶）</strong>
-        <p class="text-xs mt-2 mb-2">預設自動偵測當前真實網址（本地預覽環境使用相對路徑參數）。若未來部署至特定伺服器，可在此自訂並更新所有 QR Code：</p>
+        <p class="text-xs mt-2 mb-2">系統已內建預設部署網址。若未來部署至其他伺服器，可在此自訂並更新所有 QR Code 與連結：</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <input id="base-url-input" type="text" placeholder="請輸入完整 http:// 或 https:// 網址" style="flex:1; min-width:200px;" />
+        </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <input id="base-url-input" type="text" placeholder="例如：http://192.168.1.10:8000/c_language_game.html" style="flex:1; min-width:200px;" />
-          <button class="btn btn-primary btn-sm" onclick="applyCustomBaseUrl()">套用並更新</button>
+          <button class="btn btn-primary btn-sm" style="flex:1;" onclick="applyCustomBaseUrl()">儲存並套用</button>
+          <button class="btn btn-dark btn-sm" style="flex:1;" onclick="resetDefaultBaseUrl()">重設為預設網址</button>
         </div>
         <div id="url-status-badge" class="mt-2"></div>
       </div>
@@ -1407,7 +1410,9 @@
        4. 網址偵測、房間代碼與 QR Code 更新
     ============================================================================ */
     const SAVED_URL_KEY = 'c_game_saved_base_url';
-    let appBaseUrl = ''; // 空字串代表本地預覽，直接使用相對路徑參數
+    // 以字串拼接方式宣告預設基準網址常數（GitHub Pages）
+    const DEFAULT_BASE_URL = 'https://' + 'heihei7828.github.io' + '/c-training/';
+    let appBaseUrl = DEFAULT_BASE_URL;
     let currentRoomCode = 'C101';
     let currentRole = 'host'; // 'host' | 'player' | 'spectator'
     let myPlayerId = null;
@@ -1421,7 +1426,8 @@
         spectator: `?mode=multi&role=spectator&room=${currentRoomCode}`
       };
       const q = queryMap[modeKey] || '';
-      return appBaseUrl ? `${appBaseUrl}${q}` : q;
+      const base = appBaseUrl || DEFAULT_BASE_URL;
+      return `${base}${q}`;
     }
 
     function copyModeLink(modeKey, label) {
@@ -1455,53 +1461,58 @@
     }
 
     function detectBaseUrl() {
-      const href = window.location.href;
-      const isHttp = /^https?:\/\//i.test(href);
-      const isSandbox = href.includes('srcdoc') || /^blob:/i.test(href) || /^file:/i.test(href);
       const input = document.getElementById('base-url-input');
 
-      if (isHttp && !isSandbox) {
-        appBaseUrl = window.location.origin + window.location.pathname;
-        try { localStorage.setItem(SAVED_URL_KEY, appBaseUrl); } catch (e) {}
-        if (input) input.value = appBaseUrl;
-        setUrlStatusBadge('emerald', '✓ 已自動偵測目前真實網址');
-        return;
-      }
-
+      // 1. 優先讀取 localStorage 儲存的自訂網址
       let savedUrl = '';
       try { savedUrl = (localStorage.getItem(SAVED_URL_KEY) || '').trim(); } catch (e) {}
       if (savedUrl && /^https?:\/\//i.test(savedUrl)) {
         appBaseUrl = savedUrl.split('?')[0];
         if (input) input.value = appBaseUrl;
-        setUrlStatusBadge('sky', '✓ 已自動載入上次記憶的網址');
+        setUrlStatusBadge('sky', '✓ 已自動載入自訂記憶的網址');
         return;
       }
 
-      // 本地或沙盒環境：直接使用相對路徑參數組合，零警告、無假網址
-      appBaseUrl = '';
-      if (input) input.value = '';
-      setUrlStatusBadge('sky', '目前使用相對路徑參數（可於此處自訂部署網址）');
+      // 2. 若當前處於真實非沙盒 http(s) 網域則自動偵測
+      const href = window.location.href;
+      const isHttp = /^https?:\/\//i.test(href);
+      const isSandbox = href.includes('srcdoc') || /^blob:/i.test(href) || /^file:/i.test(href);
+      if (isHttp && !isSandbox) {
+        appBaseUrl = window.location.origin + window.location.pathname;
+        if (input) input.value = appBaseUrl;
+        setUrlStatusBadge('emerald', '✓ 已自動偵測目前真實網址');
+        return;
+      }
+
+      // 3. 否則自動採用 DEFAULT_BASE_URL
+      appBaseUrl = DEFAULT_BASE_URL;
+      if (input) input.value = appBaseUrl;
+      setUrlStatusBadge('emerald', '✓ 已採用預設部署網址');
     }
 
     function applyCustomBaseUrl() {
       const input = document.getElementById('base-url-input');
       const val = input ? (input.value || '').trim() : '';
-      if (!val) {
-        appBaseUrl = '';
-        try { localStorage.removeItem(SAVED_URL_KEY); } catch (e) {}
-        setUrlStatusBadge('sky', '已恢復使用相對路徑參數');
-        renderAllQRCodes();
-        return showToast('已恢復使用相對路徑參數');
-      }
-      if (!/^https?:\/\//i.test(val)) {
-        return showToast('請輸入以 http:// 或 https:// 開頭的網址', true);
+      if (!val || !/^https?:\/\//i.test(val)) {
+        return showToast('請輸入以 http:// 或 https:// 開頭的完整網址', true);
       }
       appBaseUrl = val.split('?')[0];
       try { localStorage.setItem(SAVED_URL_KEY, appBaseUrl); } catch (e) {}
-      setUrlStatusBadge('emerald', '✓ 已套用並永久記憶此網址');
+      setUrlStatusBadge('emerald', '✓ 已儲存並套用自訂網址');
       renderAllQRCodes();
       playTone('click');
       showToast('已更新所有 QR Code 與連結！');
+    }
+
+    function resetDefaultBaseUrl() {
+      appBaseUrl = DEFAULT_BASE_URL;
+      try { localStorage.removeItem(SAVED_URL_KEY); } catch (e) {}
+      const input = document.getElementById('base-url-input');
+      if (input) input.value = DEFAULT_BASE_URL;
+      setUrlStatusBadge('emerald', '✓ 已重設為預設部署網址');
+      renderAllQRCodes();
+      playTone('click');
+      showToast('已重設為預設網址並更新所有 QR Code！');
     }
 
     function regenerateRoomCode() {
