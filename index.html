@@ -61,7 +61,7 @@
         </div>
         <div>
           <h1 class="text-sm sm:text-base font-extrabold text-slate-100 leading-tight">C語言關鍵字互動學習</h1>
-          <p class="text-[10px] sm:text-xs text-slate-400">52筆完整題庫 × 離線 QR Code × 權限分流</p>
+          <p class="text-[10px] sm:text-xs text-slate-400">86筆完整題庫 × 雲端跨裝置同步 × 離線 QR Code</p>
         </div>
       </div>
 
@@ -115,8 +115,9 @@
               <div class="flex items-center justify-between gap-2 mb-2">
                 <h2 class="text-base font-bold text-slate-100">📚 學習圖鑑</h2>
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">自主學習</span>
-              </div>
-              <p class="text-xs text-slate-400">完整收錄 52 筆 C 語言關鍵字與常用函數詞源、用途、範例與發音。</p>
+              <p class="text-xs text-slate-400">完整收錄 86 筆 C 語言關鍵字、前置處理器、檔案操作與常用函數詞源、用途、範例與發音。</p>
+            </div>
+              <p class="text-xs text-slate-400">自訂 5/10/15/20/30 題與倒數秒數，混合聽音拼字、辨義與用途選擇。</p>
             </div>
             <div class="tech-sub p-3 flex flex-col items-center gap-2">
               <div id="qr-home-learn" class="qr-box w-36 h-36 bg-white p-2 rounded-xl"></div>
@@ -135,7 +136,7 @@
                 <h2 class="text-base font-bold text-slate-100">🎯 單人挑戰</h2>
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40">倒數闖關</span>
               </div>
-              <p class="text-xs text-slate-400">自訂 5/10/15/20 題與倒數秒數，混合聽音拼字、辨義與用途選擇。</p>
+              <p class="text-xs text-slate-400">自訂 5/10/15/20/30 題與倒數秒數，混合聽音拼字、辨義與用途選擇。</p>
             </div>
             <div class="tech-sub p-3 flex flex-col items-center gap-2">
               <div id="qr-home-solo" class="qr-box w-36 h-36 bg-white p-2 rounded-xl"></div>
@@ -148,13 +149,13 @@
           </div>
 
           <!-- 卡片 3：參與挑戰者 -->
-          <div class="tech-card p-4 flex flex-col justify-between gap-3 border-amber-500/40">
+          <div class="tech-card p-4 flex flex-col justify-between gap-3">
             <div>
               <div class="flex items-center justify-between gap-2 mb-2">
                 <h2 class="text-base font-bold text-slate-100">⚔️ 參與挑戰者</h2>
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40">可搶答 / 計分</span>
               </div>
-              <p class="text-xs text-slate-400">學生掃碼輸入暱稱參戰，鎖定挑戰者身分，支援搶答與同步作答（±1 分）。</p>
+              <p class="text-xs text-slate-400">學生掃描此碼輸入暱稱參戰，支援搶答與同步作答（±1 分）。</p>
             </div>
             <div class="tech-sub p-3 flex flex-col items-center gap-2">
               <div id="qr-home-player" class="qr-box w-36 h-36 bg-white p-2 rounded-xl"></div>
@@ -167,13 +168,13 @@
           </div>
 
           <!-- 卡片 4：觀戰者 -->
-          <div class="tech-card p-4 flex flex-col justify-between gap-3 border-purple-500/40">
+          <div class="tech-card p-4 flex flex-col justify-between gap-3">
             <div>
               <div class="flex items-center justify-between gap-2 mb-2">
                 <h2 class="text-base font-bold text-slate-100">👀 觀戰者</h2>
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/40">唯讀即時觀看</span>
               </div>
-              <p class="text-xs text-slate-400">掃碼直接進入唯讀觀戰畫面，即時同步題目與排行榜，鎖定管理權限。</p>
+              <p class="text-xs text-slate-400">掃描後直接進入觀戰畫面，即時看題目與排行，鎖定作答按鈕。</p>
             </div>
             <div class="tech-sub p-3 flex flex-col items-center gap-2">
               <div id="qr-home-spectator" class="qr-box w-36 h-36 bg-white p-2 rounded-xl"></div>
@@ -184,30 +185,35 @@
               以觀戰者視角檢視 →
             </button>
           </div>
+
         </div>
 
-        <!-- 底部提示卡 -->
-        <div class="tech-card p-4 text-xs sm:text-sm text-slate-300 flex flex-wrap items-center justify-between gap-3">
+        <div class="tech-card p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
           <div>
-            💡 <strong class="text-sky-300">跨分頁即時同步實測：</strong>在電腦上直接點擊上方「參與挑戰者」或「觀戰者」的連結（會在同瀏覽器開新分頁），系統透過 <code class="px-1.5 py-0.5 rounded bg-slate-900 text-emerald-300">BroadcastChannel</code> 自動即時連線並嚴格區分權限！
+            💡 <strong class="text-sky-300">跨裝置即時連線同步：</strong>系統已整合雲端即時資料庫與 <code class="px-1.5 py-0.5 rounded bg-slate-900 text-emerald-300">BroadcastChannel</code> 雙軌備援，主持人電腦與玩家手機掃碼即可即時連線對戰！
           </div>
-          <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 font-mono text-xs text-amber-300">房間代碼：<span id="home-room-code">C101</span></span>
+          <div class="flex items-center gap-2">
+            <span id="sync-status-badge" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-emerald-300">🔄 同步初始化中…</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 font-mono text-xs text-amber-300">房間代碼：<span id="home-room-code">C101</span></span>
+          </div>
         </div>
       </section>
 
-      <!-- ============ 視圖 2：學習圖鑑（52 筆） ============ -->
+      <!-- ============ 視圖 2：學習圖鑑（86 筆） ============ -->
       <section id="view-learn" class="hidden space-y-4">
         <div class="tech-card p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg font-bold text-slate-100">📚 C語言關鍵字與常用函數圖鑑（52 筆）</h2>
+            <h2 class="text-lg font-bold text-slate-100">📚 C語言關鍵字與常用函數圖鑑（86 筆）</h2>
             <p class="text-xs text-slate-400">點擊「朗讀發音」可透過 Web Speech API 聽取英文發音與拼讀。</p>
           </div>
           <div class="flex flex-wrap gap-1.5">
-            <button onclick="filterEncyclopedia('all')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white" data-cat="all">全部 (52)</button>
+            <button onclick="filterEncyclopedia('all')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white" data-cat="all">全部 (86)</button>
             <button onclick="filterEncyclopedia('data')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600" data-cat="data">資料型態 (12)</button>
             <button onclick="filterEncyclopedia('control')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600" data-cat="control">流程控制 (12)</button>
-            <button onclick="filterEncyclopedia('mem')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600" data-cat="mem">記憶體 / 儲存 (11)</button>
-            <button onclick="filterEncyclopedia('io')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600" data-cat="io">I/O / 字串 / 數學 (17)</button>
+            <button onclick="filterEncyclopedia('mem')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600" data-cat="mem">記憶體 / 結構 (11)</button>
+            <button onclick="filterEncyclopedia('prep')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600" data-cat="prep">前置處理器 (10)</button>
+            <button onclick="filterEncyclopedia('io')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600" data-cat="io">I/O 與檔案 (18)</button>
+            <button onclick="filterEncyclopedia('str')" class="enc-filter btn-tech px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600" data-cat="str">字串 / 字元 / 數學 (23)</button>
           </div>
         </div>
         <div id="encyclopedia-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
@@ -218,17 +224,18 @@
         <div class="tech-card p-6 space-y-6">
           <div class="text-center space-y-1">
             <h2 class="text-2xl font-extrabold text-sky-400">🎯 單人挑戰設定</h2>
-            <p class="text-xs sm:text-sm text-slate-400">從 52 筆題庫中隨機抽選，混合「聽音拼字排列」、「聽音辨義」、「看用途選字」</p>
+            <p class="text-xs sm:text-sm text-slate-400">從 86 筆題庫中隨機抽選，混合「聽音拼字排列」、「聽音辨義」、「看用途選字」</p>
           </div>
 
           <div class="space-y-4">
             <div>
               <label class="block text-sm font-semibold text-slate-200 mb-2">選擇題目數量</label>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
                 <button onclick="selectSoloOption('count', 5)" id="solo-count-5" class="btn-tech py-2.5 rounded-xl font-bold border bg-sky-600 border-sky-400 text-white text-sm">5 題</button>
                 <button onclick="selectSoloOption('count', 10)" id="solo-count-10" class="btn-tech py-2.5 rounded-xl font-bold border bg-slate-800 border-slate-600 text-slate-300 text-sm">10 題</button>
                 <button onclick="selectSoloOption('count', 15)" id="solo-count-15" class="btn-tech py-2.5 rounded-xl font-bold border bg-slate-800 border-slate-600 text-slate-300 text-sm">15 題</button>
                 <button onclick="selectSoloOption('count', 20)" id="solo-count-20" class="btn-tech py-2.5 rounded-xl font-bold border bg-slate-800 border-slate-600 text-slate-300 text-sm">20 題</button>
+                <button onclick="selectSoloOption('count', 30)" id="solo-count-30" class="btn-tech py-2.5 rounded-xl font-bold border bg-slate-800 border-slate-600 text-slate-300 text-sm">30 題</button>
               </div>
             </div>
 
@@ -346,6 +353,7 @@
                 <option value="10">10 題</option>
                 <option value="15">15 題</option>
                 <option value="20">20 題</option>
+                <option value="30">30 題</option>
               </select>
             </div>
             <div>
@@ -527,8 +535,23 @@
 
   <!-- 頁尾 -->
   <footer class="border-t border-slate-800 py-3 px-4 text-center text-[11px] text-slate-500">
-    C語言關鍵字與常用函數互動學習小遊戲 • 52筆完整題庫 • 內嵌純 JS QR Code • Web Speech API • Web Audio API • BroadcastChannel 即時同步
+    C語言關鍵字與常用函數互動學習小遊戲 • 86筆完整題庫 • 雲端跨裝置同步 + BroadcastChannel 備援 • 內嵌純 JS QR Code
   </footer>
+
+  <!-- Firebase 雲端即時資料庫 SDK（支援跨裝置同步） -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    window.__FB_API__ = {
+      initializeApp, getAuth, signInAnonymously, signInWithCustomToken,
+      getFirestore, doc, setDoc, onSnapshot, updateDoc, deleteField
+    };
+    if (typeof window.initCloudSync === 'function') {
+      window.initCloudSync();
+    }
+  </script>
 
   <script>
     /* =========================================================================
@@ -547,10 +570,10 @@
     let isMuted = false;
 
     /* =========================================================================
-       2. C 語言關鍵字與常用函數資料庫（52 筆完整分類）
+       2. C 語言關鍵字與常用函數資料庫（86 筆完整分類）
     ========================================================================= */
     const C_KEYWORDS = [
-      // 資料型態 (12)
+      // ① 資料型態與修飾詞 (12)
       { word: 'int', cat: 'data', catName: '資料型態', meaning: '整數', origin: 'Integer（整數）', desc: '用來宣告整數型態的變數，通常佔用 4 個位元組。', example: 'int age = 18;\nprintf("%d", age);' },
       { word: 'char', cat: 'data', catName: '資料型態', meaning: '字元', origin: 'Character（字元）', desc: '用來儲存單一 ASCII 字元，佔用 1 個位元組。', example: "char grade = 'A';\nprintf(\"%c\", grade);" },
       { word: 'float', cat: 'data', catName: '資料型態', meaning: '單精度浮點數', origin: 'Floating point（浮點數）', desc: '宣告單精度浮點數，可儲存含小數點的數值（約 6~7 位有效數字）。', example: 'float pi = 3.14f;\nprintf("%.2f", pi);' },
@@ -564,7 +587,7 @@
       { word: 'enum', cat: 'data', catName: '資料型態', meaning: '列舉', origin: 'Enumeration（列舉）', desc: '為一組相關的整數常數賦予有意義的名稱，提升可讀性。', example: 'enum Color { RED, GREEN, BLUE };' },
       { word: 'typedef', cat: 'data', catName: '資料型態', meaning: '型別別名', origin: 'Type Definition（型別定義）', desc: '為現有資料型態建立新的別名，簡化複雜宣告。', example: 'typedef unsigned long ulong;\nulong n = 10;' },
 
-      // 流程控制 (12)
+      // ② 流程控制 (12)
       { word: 'if', cat: 'control', catName: '流程控制', meaning: '如果', origin: 'English "if"（如果）', desc: '條件判斷關鍵字，當括號內條件為真時執行對應程式區塊。', example: 'if (score >= 60) printf("及格");' },
       { word: 'else', cat: 'control', catName: '流程控制', meaning: '否則', origin: 'English "else"（否則）', desc: '搭配 if 使用，當 if 條件不成立時執行的替代區塊。', example: 'if (x > 0) printf("正");\nelse printf("非正");' },
       { word: 'switch', cat: 'control', catName: '流程控制', meaning: '多路分支', origin: 'English "switch"（切換分支）', desc: '依據整數或字元的值跳轉到對應的 case 標籤執行。', example: "switch (op) {\n  case '+': ans = a + b; break;\n}" },
@@ -578,37 +601,75 @@
       { word: 'goto', cat: 'control', catName: '流程控制', meaning: '無條件跳轉', origin: 'Go To（前往）', desc: '直接跳轉至同一函數內的指定標籤（應謹慎使用）。', example: 'if (err) goto cleanup;\ncleanup: return -1;' },
       { word: 'return', cat: 'control', catName: '流程控制', meaning: '回傳結果', origin: 'English "return"（回傳）', desc: '結束當前函數的執行，並可將結果值回傳給呼叫者。', example: 'int add(int a, int b) {\n  return a + b;\n}' },
 
-      // 記憶體與儲存類別 (11)
-      { word: 'struct', cat: 'mem', catName: '記憶體 / 儲存', meaning: '結構', origin: 'Structure（結構）', desc: '將不同型別的資料欄位組合成一個自訂的複合資料型態。', example: 'struct Point { int x; int y; };' },
-      { word: 'union', cat: 'mem', catName: '記憶體 / 儲存', meaning: '共同體', origin: 'Union（聯合）', desc: '所有成員共用同一塊記憶體空間，大小等於最大成員。', example: 'union Data { int i; float f; };' },
-      { word: 'sizeof', cat: 'mem', catName: '記憶體 / 儲存', meaning: '取大小運算子', origin: 'Size Of（...的大小）', desc: '編譯時期計算型別或變數所佔用的位元組數（size_t）。', example: 'printf("%zu", sizeof(int));' },
-      { word: 'static', cat: 'mem', catName: '記憶體 / 儲存', meaning: '靜態儲存', origin: 'Static（靜態）', desc: '延長區域變數生命週期至整個程式，或限制全域符號僅本檔可見。', example: 'static int counter = 0;' },
-      { word: 'extern', cat: 'mem', catName: '記憶體 / 儲存', meaning: '外部宣告', origin: 'External（外部）', desc: '聲明變數或函數已於其他原始碼檔案定義，供跨檔參考。', example: 'extern int globalVar;' },
-      { word: 'volatile', cat: 'mem', catName: '記憶體 / 儲存', meaning: '易變修飾', origin: 'Volatile（易揮發/易變）', desc: '提醒編譯器變數可能被硬體或中斷隨時修改，勿過度最佳化快取。', example: 'volatile int flag = 0;' },
-      { word: 'register', cat: 'mem', catName: '記憶體 / 儲存', meaning: '暫存器建議', origin: 'Register（CPU 暫存器）', desc: '建議編譯器將高頻變數存放於 CPU 暫存器（不能取位址）。', example: 'register int i;' },
-      { word: 'malloc', cat: 'mem', catName: '記憶體 / 儲存', meaning: '動態配置記憶體', origin: 'Memory Allocation', desc: '於堆積動態配置指定位元組數的記憶體（stdlib.h），未清零。', example: 'int *p = malloc(sizeof(int) * 5);' },
-      { word: 'calloc', cat: 'mem', catName: '記憶體 / 儲存', meaning: '配置並清零', origin: 'Contiguous Allocation', desc: '動態配置陣列記憶體並將所有位元組初始化為 0（stdlib.h）。', example: 'int *p = calloc(5, sizeof(int));' },
-      { word: 'realloc', cat: 'mem', catName: '記憶體 / 儲存', meaning: '重新調整大小', origin: 'Re-allocation', desc: '調整已動態配置的記憶體區塊大小，並保留原有資料內容。', example: 'p = realloc(p, sizeof(int) * 10);' },
-      { word: 'free', cat: 'mem', catName: '記憶體 / 儲存', meaning: '釋放記憶體', origin: 'English "free"（釋放）', desc: '釋放 malloc/calloc/realloc 配置的記憶體，避免記憶體洩漏。', example: 'free(p);\np = NULL;' },
+      // ③ 記憶體與結構 (11)
+      { word: 'struct', cat: 'mem', catName: '記憶體 / 結構', meaning: '結構', origin: 'Structure（結構）', desc: '將不同型別的資料欄位組合成一個自訂的複合資料型態。', example: 'struct Point { int x; int y; };' },
+      { word: 'union', cat: 'mem', catName: '記憶體 / 結構', meaning: '共同體', origin: 'Union（聯合）', desc: '所有成員共用同一塊記憶體空間，大小等於最大成員。', example: 'union Data { int i; float f; };' },
+      { word: 'sizeof', cat: 'mem', catName: '記憶體 / 結構', meaning: '取大小運算子', origin: 'Size Of（...的大小）', desc: '編譯時期計算型別或變數所佔用的位元組數（size_t）。', example: 'printf("%zu", sizeof(int));' },
+      { word: 'static', cat: 'mem', catName: '記憶體 / 結構', meaning: '靜態儲存', origin: 'Static（靜態）', desc: '延長區域變數生命週期至整個程式，或限制全域符號僅本檔可見。', example: 'static int counter = 0;' },
+      { word: 'extern', cat: 'mem', catName: '記憶體 / 結構', meaning: '外部宣告', origin: 'External（外部）', desc: '聲明變數或函數已於其他原始碼檔案定義，供跨檔參考。', example: 'extern int globalVar;' },
+      { word: 'volatile', cat: 'mem', catName: '記憶體 / 結構', meaning: '易變修飾', origin: 'Volatile（易揮發/易變）', desc: '提醒編譯器變數可能被硬體或中斷隨時修改，勿過度最佳化快取。', example: 'volatile int flag = 0;' },
+      { word: 'register', cat: 'mem', catName: '記憶體 / 結構', meaning: '暫存器建議', origin: 'Register（CPU 暫存器）', desc: '建議編譯器將高頻變數存放於 CPU 暫存器（不能取位址）。', example: 'register int i;' },
+      { word: 'malloc', cat: 'mem', catName: '記憶體 / 結構', meaning: '動態配置記憶體', origin: 'Memory Allocation', desc: '於堆積動態配置指定位元組數的記憶體（stdlib.h），未清零。', example: 'int *p = malloc(sizeof(int) * 5);' },
+      { word: 'calloc', cat: 'mem', catName: '記憶體 / 結構', meaning: '配置並清零', origin: 'Contiguous Allocation', desc: '動態配置陣列記憶體並將所有位元組初始化為 0（stdlib.h）。', example: 'int *p = calloc(5, sizeof(int));' },
+      { word: 'realloc', cat: 'mem', catName: '記憶體 / 結構', meaning: '重新調整大小', origin: 'Re-allocation', desc: '調整已動態配置的記憶體區塊大小，並保留原有資料內容。', example: 'p = realloc(p, sizeof(int) * 10);' },
+      { word: 'free', cat: 'mem', catName: '記憶體 / 結構', meaning: '釋放記憶體', origin: 'English "free"（釋放）', desc: '釋放 malloc/calloc/realloc 配置的記憶體，避免記憶體洩漏。', example: 'free(p);\np = NULL;' },
 
-      // 標準輸出入與字串/數學函數 (17)
-      { word: 'printf', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '格式化輸出', origin: 'Print Formatted', desc: '依指定格式將資料輸出至標準輸出（螢幕）。', example: 'printf("總分: %d\\n", total);' },
-      { word: 'scanf', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '格式化輸入', origin: 'Scan Formatted', desc: '從標準輸入（鍵盤）讀取資料並存入變數記憶體位址。', example: 'int x;\nscanf("%d", &x);' },
-      { word: 'fprintf', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '檔案格式化輸出', origin: 'File Print Formatted', desc: '依指定格式將資料寫入指定的檔案串流（FILE*）。', example: 'fprintf(fp, "ID=%d\\n", id);' },
-      { word: 'fscanf', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '檔案格式化輸入', origin: 'File Scan Formatted', desc: '從指定的檔案串流（FILE*）依格式讀取資料。', example: 'fscanf(fp, "%d", &id);' },
-      { word: 'sprintf', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '字串格式化寫入', origin: 'String Print Formatted', desc: '將格式化後的文字內容寫入字元陣列（字串緩衝區）。', example: 'sprintf(buf, "x=%d", x);' },
-      { word: 'getchar', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '讀取單一字元', origin: 'Get Character', desc: '從標準輸入讀取並回傳下一個字元（回傳型別為 int）。', example: 'int c = getchar();' },
-      { word: 'putchar', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '輸出單一字元', origin: 'Put Character', desc: '將單一字元輸出到標準輸出（螢幕）。', example: "putchar('A');" },
-      { word: 'fgets', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '安全讀取一行字串', origin: 'File Get String', desc: '從串流最多讀取 n-1 個字元至緩衝區，避免緩衝區溢位。', example: 'fgets(line, sizeof(line), stdin);' },
-      { word: 'strlen', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '計算字串長度', origin: 'String Length', desc: '計算字串長度（string.h），不包含結尾的空字元 \\0。', example: 'size_t n = strlen("Hello");' },
-      { word: 'strcpy', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '複製字串', origin: 'String Copy', desc: '將來源字串（含 \\0）複製到目標字元陣列（string.h）。', example: 'strcpy(dst, "C Lang");' },
-      { word: 'strcat', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '串接字串', origin: 'String Concatenate', desc: '將來源字串接在目標字串的尾端（string.h）。', example: 'strcat(dst, "!");' },
-      { word: 'strcmp', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '比較字串', origin: 'String Compare', desc: '依字典序比較兩字串（string.h），相同時回傳 0。', example: 'if (strcmp(a, b) == 0) ...' },
-      { word: 'atoi', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '字串轉整數', origin: 'ASCII to Integer', desc: '將數字字串轉換為 int 整數（stdlib.h）。', example: 'int n = atoi("123");' },
-      { word: 'rand', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '產生偽亂數', origin: 'Random', desc: '回傳 0 到 RAND_MAX 之間的偽隨機整數（stdlib.h）。', example: 'int r = rand() % 6 + 1;' },
-      { word: 'abs', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '整數絕對值', origin: 'Absolute Value', desc: '計算並回傳 int 整數的絕對值（stdlib.h）。', example: 'int d = abs(-10);' },
-      { word: 'sqrt', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '平方根', origin: 'Square Root', desc: '計算非負數的平方根並回傳 double（math.h）。', example: 'double r = sqrt(16.0);' },
-      { word: 'pow', cat: 'io', catName: 'I/O / 字串 / 數學', meaning: '次方運算', origin: 'Power', desc: '計算 x 的 y 次方並回傳 double（math.h）。', example: 'double v = pow(2.0, 3.0);' }
+      // ④ 前置處理器與巨集 (10)
+      { word: '#include', cat: 'prep', catName: '前置處理器', meaning: '引入標頭檔', origin: 'Include（包含）', desc: '在編譯前將指定標頭檔內容插入原始碼中。', example: '#include <stdio.h>' },
+      { word: '#define', cat: 'prep', catName: '前置處理器', meaning: '定義巨集/常數', origin: 'Define（定義）', desc: '定義前置處理常數或巨集，編譯前進行純文字替換。', example: '#define MAX 100' },
+      { word: '#undef', cat: 'prep', catName: '前置處理器', meaning: '取消巨集定義', origin: 'Undefine（取消定義）', desc: '移除先前由 #define 所定義的巨集名稱。', example: '#undef MAX' },
+      { word: '#ifdef', cat: 'prep', catName: '前置處理器', meaning: '若已定義', origin: 'If Defined', desc: '條件編譯指令，若某巨集已被定義則編譯其後區塊。', example: '#ifdef DEBUG\n  printf("debug");\n#endif' },
+      { word: '#ifndef', cat: 'prep', catName: '前置處理器', meaning: '若未定義', origin: 'If Not Defined', desc: '條件編譯指令，常用於防止標頭檔被重複引入。', example: '#ifndef HEADER_H\n#define HEADER_H\n#endif' },
+      { word: '#endif', cat: 'prep', catName: '前置處理器', meaning: '結束條件編譯', origin: 'End If', desc: '結束 #if、#ifdef 或 #ifndef 所開啟的條件編譯區塊。', example: '#ifdef WIN32\n  /* ... */\n#endif' },
+      { word: '#if', cat: 'prep', catName: '前置處理器', meaning: '編譯期條件判斷', origin: 'Pre-processor If', desc: '在編譯階段根據常數運算式真假決定是否編譯區塊。', example: '#if VER >= 2\n  /* 新功能 */\n#endif' },
+      { word: '#else', cat: 'prep', catName: '前置處理器', meaning: '編譯期否則', origin: 'Pre-processor Else', desc: '搭配 #if / #ifdef 使用，條件不成立時編譯的替代區塊。', example: '#ifdef LINUX\n  /* ... */\n#else\n  /* ... */\n#endif' },
+      { word: '#elif', cat: 'prep', catName: '前置處理器', meaning: '編譯期否則如果', origin: 'Else If', desc: '在條件編譯中提供多條件分支判斷。', example: '#if A == 1\n#elif A == 2\n#endif' },
+      { word: '#pragma', cat: 'prep', catName: '前置處理器', meaning: '編譯器指令', origin: 'Pragmatic（編譯指示）', desc: '向編譯器傳遞特殊控制指示，例如 #pragma once 防重複引入。', example: '#pragma once' },
+
+      // ⑤ 標準 I/O 與檔案操作 (18)
+      { word: 'printf', cat: 'io', catName: 'I/O 與檔案', meaning: '格式化輸出', origin: 'Print Formatted', desc: '依指定格式將資料輸出至標準輸出（螢幕）。', example: 'printf("總分: %d\\n", total);' },
+      { word: 'scanf', cat: 'io', catName: 'I/O 與檔案', meaning: '格式化輸入', origin: 'Scan Formatted', desc: '從標準輸入（鍵盤）讀取資料並存入變數記憶體位址。', example: 'int x;\nscanf("%d", &x);' },
+      { word: 'fprintf', cat: 'io', catName: 'I/O 與檔案', meaning: '檔案格式化輸出', origin: 'File Print Formatted', desc: '依指定格式將資料寫入指定的檔案串流（FILE*）。', example: 'fprintf(fp, "ID=%d\\n", id);' },
+      { word: 'fscanf', cat: 'io', catName: 'I/O 與檔案', meaning: '檔案格式化輸入', origin: 'File Scan Formatted', desc: '從指定的檔案串流（FILE*）依格式讀取資料。', example: 'fscanf(fp, "%d", &id);' },
+      { word: 'sprintf', cat: 'io', catName: 'I/O 與檔案', meaning: '字串格式化寫入', origin: 'String Print Formatted', desc: '將格式化後的文字內容寫入字元陣列（字串緩衝區）。', example: 'sprintf(buf, "x=%d", x);' },
+      { word: 'sscanf', cat: 'io', catName: 'I/O 與檔案', meaning: '字串格式化讀取', origin: 'String Scan Formatted', desc: '從字元陣列（字串）依指定格式解析並讀取變數值。', example: 'sscanf("10 20", "%d %d", &a, &b);' },
+      { word: 'getchar', cat: 'io', catName: 'I/O 與檔案', meaning: '讀取單一字元', origin: 'Get Character', desc: '從標準輸入讀取並回傳下一個字元（回傳型別為 int）。', example: 'int c = getchar();' },
+      { word: 'putchar', cat: 'io', catName: 'I/O 與檔案', meaning: '輸出單一字元', origin: 'Put Character', desc: '將單一字元輸出到標準輸出（螢幕）。', example: "putchar('A');" },
+      { word: 'fgets', cat: 'io', catName: 'I/O 與檔案', meaning: '安全讀取一行字串', origin: 'File Get String', desc: '從串流最多讀取 n-1 個字元至緩衝區，避免緩衝區溢位。', example: 'fgets(line, sizeof(line), stdin);' },
+      { word: 'fputs', cat: 'io', catName: 'I/O 與檔案', meaning: '寫入字串至串流', origin: 'File Put String', desc: '將字串寫入指定檔案串流（不會自動補換行）。', example: 'fputs("Hello", fp);' },
+      { word: 'puts', cat: 'io', catName: 'I/O 與檔案', meaning: '輸出字串並換行', origin: 'Put String', desc: '將字串輸出至螢幕並在結尾自動加上換行字元 \\n。', example: 'puts("Hello World");' },
+      { word: 'fopen', cat: 'io', catName: 'I/O 與檔案', meaning: '開啟檔案', origin: 'File Open', desc: '依指定模式（"r", "w", "a"）開啟檔案並回傳 FILE* 指標。', example: 'FILE *fp = fopen("data.txt", "r");' },
+      { word: 'fclose', cat: 'io', catName: 'I/O 與檔案', meaning: '關閉檔案', origin: 'File Close', desc: '關閉已開啟的檔案串流並將緩衝區資料寫回硬碟。', example: 'fclose(fp);' },
+      { word: 'fread', cat: 'io', catName: 'I/O 與檔案', meaning: '讀取二進位資料', origin: 'File Read', desc: '從檔案串流讀取指定大小與筆數的二進位資料區塊。', example: 'fread(buf, sizeof(int), 10, fp);' },
+      { word: 'fwrite', cat: 'io', catName: 'I/O 與檔案', meaning: '寫入二進位資料', origin: 'File Write', desc: '將記憶體中的二進位資料區塊寫入指定檔案串流。', example: 'fwrite(buf, sizeof(int), 10, fp);' },
+      { word: 'fseek', cat: 'io', catName: 'I/O 與檔案', meaning: '移動檔案讀寫位置', origin: 'File Seek', desc: '設定檔案串流內部的讀寫游標偏移位置。', example: 'fseek(fp, 0, SEEK_SET);' },
+      { word: 'ftell', cat: 'io', catName: 'I/O 與檔案', meaning: '取得目前檔案位置', origin: 'File Tell', desc: '回傳目前檔案指標相對於開頭的位元組偏移量。', example: 'long pos = ftell(fp);' },
+      { word: 'feof', cat: 'io', catName: 'I/O 與檔案', meaning: '檢查是否達檔尾', origin: 'File End-Of-File', desc: '判斷檔案串流是否已經讀取到檔案結尾（EOF）。', example: 'if (feof(fp)) break;' },
+
+      // ⑥ 字串、字元與數學常用函數 (23)
+      { word: 'strlen', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '計算字串長度', origin: 'String Length', desc: '計算字串長度（string.h），不包含結尾的空字元 \\0。', example: 'size_t n = strlen("Hello");' },
+      { word: 'strcpy', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '複製字串', origin: 'String Copy', desc: '將來源字串（含 \\0）複製到目標字元陣列（string.h）。', example: 'strcpy(dst, "C Lang");' },
+      { word: 'strncpy', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '限制長度複製字串', origin: 'String N Copy', desc: '最多複製前 n 個字元到目標陣列，較 strcpy 安全。', example: 'strncpy(dst, src, 10);' },
+      { word: 'strcat', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '串接字串', origin: 'String Concatenate', desc: '將來源字串接在目標字串的尾端（string.h）。', example: 'strcat(dst, "!");' },
+      { word: 'strcmp', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '比較字串', origin: 'String Compare', desc: '依字典序比較兩字串（string.h），相同時回傳 0。', example: 'if (strcmp(a, b) == 0) ...' },
+      { word: 'strchr', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '搜尋字元位置', origin: 'String Character', desc: '在字串中尋找某字元第一次出現的位址指標。', example: 'char *p = strchr("hello", \'e\');' },
+      { word: 'strstr', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '搜尋子字串', origin: 'String Substring', desc: '在字串中尋找指定子字串第一次出現的位址指標。', example: 'char *p = strstr(s, "world");' },
+      { word: 'memcpy', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '複製記憶體區塊', origin: 'Memory Copy', desc: '從來源位址複製 n 個位元組到目標位址（string.h）。', example: 'memcpy(dst, src, sizeof(src));' },
+      { word: 'memset', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '填滿記憶體區塊', origin: 'Memory Set', desc: '將記憶體區塊的前 n 個位元組設為指定值（常用於清零）。', example: 'memset(arr, 0, sizeof(arr));' },
+      { word: 'atoi', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '字串轉整數', origin: 'ASCII to Integer', desc: '將數字字串轉換為 int 整數（stdlib.h）。', example: 'int n = atoi("123");' },
+      { word: 'atof', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '字串轉浮點數', origin: 'ASCII to Float', desc: '將數字字串轉換為 double 浮點數（stdlib.h）。', example: 'double d = atof("3.14");' },
+      { word: 'rand', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '產生偽亂數', origin: 'Random', desc: '回傳 0 到 RAND_MAX 之間的偽隨機整數（stdlib.h）。', example: 'int r = rand() % 6 + 1;' },
+      { word: 'srand', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '設定亂數種子', origin: 'Seed Random', desc: '設定 rand() 的亂數種子，常搭配 time(NULL) 使用。', example: 'srand(time(NULL));' },
+      { word: 'abs', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '整數絕對值', origin: 'Absolute Value', desc: '計算並回傳 int 整數的絕對值（stdlib.h）。', example: 'int d = abs(-10);' },
+      { word: 'sqrt', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '平方根', origin: 'Square Root', desc: '計算非負數的平方根並回傳 double（math.h）。', example: 'double r = sqrt(16.0);' },
+      { word: 'pow', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '次方運算', origin: 'Power', desc: '計算 x 的 y 次方並回傳 double（math.h）。', example: 'double v = pow(2.0, 3.0);' },
+      { word: 'ceil', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '無條件進位', origin: 'Ceiling（天花板）', desc: '回傳大於或等於 x 的最小整數值（math.h）。', example: 'double c = ceil(2.3); // 3.0' },
+      { word: 'floor', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '無條件捨去', origin: 'Floor（地板）', desc: '回傳小於或等於 x 的最大整數值（math.h）。', example: 'double f = floor(2.9); // 2.0' },
+      { word: 'fabs', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '浮點數絕對值', origin: 'Float Absolute', desc: '計算並回傳 double 浮點數的絕對值（math.h）。', example: 'double d = fabs(-3.5);' },
+      { word: 'isalpha', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '判斷是否為英文字母', origin: 'Is Alphabetic', desc: '檢查字元是否為 A-Z 或 a-z（ctype.h）。', example: "if (isalpha('A')) ..." },
+      { word: 'isdigit', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '判斷是否為數字', origin: 'Is Digit', desc: '檢查字元是否為 0-9 數字字元（ctype.h）。', example: "if (isdigit('5')) ..." },
+      { word: 'toupper', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '轉為大寫字母', origin: 'To Uppercase', desc: '將小寫英文字元轉換為對應的大寫字母（ctype.h）。', example: "char c = toupper('a');" },
+      { word: 'tolower', cat: 'str', catName: '字串 / 字元 / 數學', meaning: '轉為小寫字母', origin: 'To Lowercase', desc: '將大寫英文字元轉換為對應的小寫字母（ctype.h）。', example: "char c = tolower('A');" }
     ];
 
     /* =========================================================================
@@ -1141,7 +1202,7 @@
     function selectSoloOption(key, val) {
       soloConfig[key] = val;
       if (key === 'count') {
-        [5, 10, 15, 20].forEach((n) => {
+        [5, 10, 15, 20, 30].forEach((n) => {
           const b = document.getElementById(`solo-count-${n}`);
           if (b) b.className = n === val
             ? 'btn-tech py-2.5 rounded-xl font-bold border bg-sky-600 border-sky-400 text-white text-sm'
@@ -1319,9 +1380,15 @@
     }
 
     /* =========================================================================
-       10. 多人對戰（主持人、挑戰者、觀戰者 + BroadcastChannel 同步）
+       10. 多人對戰（雲端即時同步 Firebase Firestore + BroadcastChannel 雙軌備援）
     ========================================================================= */
     const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('c_lang_game_sync_channel') : null;
+    let cloudDb = null;
+    let cloudAppId = typeof __app_id !== 'undefined' ? __app_id : 'c-lang-training-default';
+    let cloudUser = null;
+    let cloudUnsubscribe = null;
+    let cloudReady = false;
+
     let multiState = {
       status: 'waiting', // waiting | playing | finished
       mode: 'sync',      // sync | buzz
@@ -1333,6 +1400,7 @@
       autoNextCountdown: 0,
       roundEnded: false,
       buzzerId: null,
+      delegatedHostId: null,
       questions: [],
       players: {}
     };
@@ -1342,45 +1410,142 @@
     let myPlayerId = null;
     let myPlayerName = '';
 
-    function broadcastState() {
-      if (!bc) return;
+    function setSyncBadge(text, ok = true) {
+      const el = document.getElementById('sync-status-badge');
+      if (!el) return;
+      el.textContent = text;
+      el.className = ok
+        ? 'px-2 py-1 rounded-lg bg-slate-900 border border-emerald-500/40 text-[11px] text-emerald-300'
+        : 'px-2 py-1 rounded-lg bg-slate-900 border border-amber-500/40 text-[11px] text-amber-300';
+    }
+
+    function getRoomDocRef(roomCode) {
+      if (!cloudReady || !cloudDb || !cloudUser || !window.__FB_API__) return null;
+      return window.__FB_API__.doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'c_lang_rooms', roomCode);
+    }
+
+    async function initCloudSync() {
       try {
-        bc.postMessage({ type: 'SYNC_STATE', room: currentRoomCode, state: multiState });
+        if (typeof __firebase_config === 'undefined' || !window.__FB_API__) {
+          setSyncBadge('📡 本機分頁同步模式', false);
+          return;
+        }
+        const { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, getFirestore } = window.__FB_API__;
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        cloudDb = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          cloudUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          cloudUser = cred.user;
+        }
+        cloudReady = true;
+        setSyncBadge('🟢 雲端跨裝置同步已連線', true);
+        subscribeToCloudRoom(currentRoomCode);
+      } catch (e) {
+        cloudReady = false;
+        setSyncBadge('📡 本機分頁同步備援', false);
+      }
+    }
+    window.initCloudSync = initCloudSync;
+
+    function subscribeToCloudRoom(roomCode) {
+      if (!cloudReady || !window.__FB_API__) return;
+      if (cloudUnsubscribe) {
+        try { cloudUnsubscribe(); } catch (e) {}
+        cloudUnsubscribe = null;
+      }
+      const ref = getRoomDocRef(roomCode);
+      if (!ref) return;
+      cloudUnsubscribe = window.__FB_API__.onSnapshot(
+        ref,
+        (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+          if (!data) return;
+          if (isOriginalHost || isDelegatedHost) {
+            // 主持人端合併雲端玩家加入與作答資料
+            if (data.players) {
+              Object.keys(data.players).forEach((pid) => {
+                const remoteP = data.players[pid];
+                const localP = multiState.players[pid];
+                if (!localP) {
+                  multiState.players[pid] = remoteP;
+                } else if (remoteP.history && remoteP.history.length > localP.history.length) {
+                  multiState.players[pid] = remoteP;
+                }
+              });
+              renderHostMonitor();
+            }
+            if (data.buzzerId && !multiState.buzzerId && !multiState.roundEnded && multiState.mode === 'buzz') {
+              multiState.buzzerId = data.buzzerId;
+              const p = multiState.players[data.buzzerId];
+              if (p) {
+                p.status = '搶答中';
+                const badge = document.getElementById('host-buzz-badge');
+                if (badge) { badge.textContent = `🔔 ${p.name} 搶到答題權！`; badge.classList.remove('hidden'); }
+              }
+              renderHostMonitor();
+            }
+          } else {
+            // 玩家 / 觀戰者端同步完整房間狀態
+            if (myPlayerId && data.kickedIds && data.kickedIds.includes(myPlayerId)) {
+              document.getElementById('kicked-modal').classList.remove('hidden');
+              return;
+            }
+            if (myPlayerId && data.delegatedHostId === myPlayerId && !isDelegatedHost) {
+              isDelegatedHost = true;
+              applyRolePermissions();
+              openHostRoom();
+              showToast('👑 主持人已暫時將控制權移交給您！');
+              return;
+            }
+            multiState = { ...multiState, ...data };
+            if (currentRole === 'player') updatePlayerView();
+            if (currentRole === 'spectator') updateSpectatorView();
+          }
+        },
+        (err) => {
+          console.warn('雲端房間監聽失敗：', err);
+        }
+      );
+    }
+
+    async function pushCloudState() {
+      const ref = getRoomDocRef(currentRoomCode);
+      if (!ref || !window.__FB_API__) return;
+      try {
+        await window.__FB_API__.setDoc(ref, {
+          status: multiState.status,
+          mode: multiState.mode,
+          advanceMode: multiState.advanceMode,
+          totalQuestions: multiState.totalQuestions,
+          timeLimit: multiState.timeLimit,
+          currentIndex: multiState.currentIndex,
+          timeLeft: multiState.timeLeft,
+          autoNextCountdown: multiState.autoNextCountdown,
+          roundEnded: multiState.roundEnded,
+          buzzerId: multiState.buzzerId || null,
+          delegatedHostId: multiState.delegatedHostId || null,
+          questions: multiState.questions || [],
+          players: multiState.players || {},
+          updatedAt: Date.now()
+        }, { merge: true });
       } catch (e) {}
     }
 
-    function openHostRoom() {
-      if (!isOriginalHost && !isDelegatedHost) {
-        showToast('您目前為掃碼/連結進入者，無權限開啟主持人房間！', true);
-        return;
+    function broadcastState() {
+      if (bc) {
+        try {
+          bc.postMessage({ type: 'SYNC_STATE', room: currentRoomCode, state: multiState });
+        } catch (e) {}
       }
-      currentRole = 'host';
-      switchView('host');
-      renderHostMonitor();
-    }
-
-    function updateHostSettings() {
-      multiState.mode = document.getElementById('host-mode-select').value;
-      multiState.advanceMode = document.getElementById('host-advance-select').value;
-      multiState.totalQuestions = Number(document.getElementById('host-count-select').value);
-      multiState.timeLimit = Number(document.getElementById('host-time-select').value);
-      updateAdvanceBadge();
-      broadcastState();
-    }
-
-    function updateAdvanceBadge() {
-      const badge = document.getElementById('host-advance-badge');
-      if (!badge) return;
-      if (multiState.advanceMode === 'auto') {
-        badge.textContent = multiState.autoNextCountdown > 0
-          ? `⚡ 全自動倒數跳題中 (${multiState.autoNextCountdown}s)`
-          : '⚡ 全自動模式';
-        badge.className = 'px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 text-xs font-bold';
-      } else {
-        badge.textContent = multiState.roundEnded
-          ? '⏸ 等待主持人按下一題'
-          : '✋ 手動換題模式';
-        badge.className = 'px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-xs font-bold';
+      if (isOriginalHost || isDelegatedHost) {
+        pushCloudState();
       }
     }
 
@@ -1407,24 +1572,39 @@
       showToast('🔒 已收回主持人控制權！');
     }
 
-    function addSimulatedPlayer() {
-      const names = ['小明', '小華', '阿傑', '小美', '安娜', '大衛'];
-      const id = 'sim_' + Date.now() + '_' + Math.floor(Math.random() * 100);
-      const name = names[Object.keys(multiState.players).length % names.length] + '_' + Math.floor(Math.random() * 90 + 10);
-      multiState.players[id] = { id, name, score: 0, status: '待命中', correctCount: 0, history: [] };
+    function openHostRoom() {
+      if (!isOriginalHost && !isDelegatedHost) {
+        showToast('您沒有主持人權限', true);
+        return;
+      }
+      switchView('host');
       renderHostMonitor();
+      updateAdvanceBadge();
+      if (cloudReady) subscribeToCloudRoom(currentRoomCode);
       broadcastState();
-      showToast(`已新增測試玩家：${name}`);
     }
 
-    function kickPlayer(playerId) {
-      const p = multiState.players[playerId];
-      if (!p) return;
-      delete multiState.players[playerId];
-      if (bc) bc.postMessage({ type: 'KICK_PLAYER', room: currentRoomCode, playerId });
-      renderHostMonitor();
+    function updateHostSettings() {
+      multiState.mode = document.getElementById('host-mode-select').value;
+      multiState.advanceMode = document.getElementById('host-advance-select').value;
+      multiState.totalQuestions = parseInt(document.getElementById('host-count-select').value, 10) || 5;
+      multiState.timeLimit = parseInt(document.getElementById('host-time-select').value, 10) || 15;
+      updateAdvanceBadge();
       broadcastState();
-      showToast(`已移出玩家：${p.name}`);
+    }
+
+    function updateAdvanceBadge() {
+      const badge = document.getElementById('host-advance-badge');
+      if (!badge) return;
+      if (multiState.advanceMode === 'auto') {
+        badge.textContent = multiState.roundEnded && multiState.autoNextCountdown > 0
+          ? `⚡ 全自動：${multiState.autoNextCountdown} 秒後下一題`
+          : '⚡ 全自動模式';
+        badge.className = 'px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 text-xs font-bold';
+      } else {
+        badge.textContent = multiState.roundEnded ? '✋ 等待主持人手動換題' : '✋ 手動換題模式';
+        badge.className = 'px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-xs font-bold';
+      }
     }
 
     function resetMultiRoom() {
@@ -1432,22 +1612,26 @@
       clearInterval(autoNextTimerId);
       multiState.status = 'waiting';
       multiState.currentIndex = -1;
-      multiState.roundEnded = false;
+      multiState.timeLeft = 0;
       multiState.autoNextCountdown = 0;
+      multiState.roundEnded = false;
       multiState.buzzerId = null;
       multiState.questions = [];
       Object.values(multiState.players).forEach((p) => {
         p.score = 0;
-        p.status = '待命中';
         p.correctCount = 0;
+        p.status = '待命中';
         p.history = [];
       });
-      document.getElementById('host-question-box').classList.add('hidden');
-      document.getElementById('btn-sim-answer').classList.add('hidden');
-      document.getElementById('host-action-btn').textContent = '▶ 開始對戰';
+      const qBox = document.getElementById('host-question-box');
+      if (qBox) qBox.classList.add('hidden');
+      const simBtn = document.getElementById('btn-sim-answer');
+      if (simBtn) simBtn.classList.add('hidden');
+      const actBtn = document.getElementById('host-action-btn');
+      if (actBtn) actBtn.textContent = '▶ 開始對戰';
       renderHostMonitor();
       broadcastState();
-      showToast('房間已重置！');
+      showToast('已重置房間狀態與分數');
     }
 
     function hostStartOrNext() {
@@ -1458,21 +1642,112 @@
         multiState.questions = generateQuestions(multiState.totalQuestions);
         multiState.status = 'playing';
         multiState.currentIndex = 0;
+        Object.values(multiState.players).forEach((p) => {
+          p.score = 0;
+          p.correctCount = 0;
+          p.history = [];
+        });
+        startHostQuestionRound();
+        return;
+      }
+
+      if (multiState.currentIndex + 1 < multiState.questions.length) {
+        multiState.currentIndex++;
         startHostQuestionRound();
       } else {
-        if (multiState.currentIndex + 1 < multiState.questions.length) {
-          multiState.currentIndex++;
-          startHostQuestionRound();
-        } else {
-          multiState.status = 'finished';
-          multiState.roundEnded = true;
-          document.getElementById('host-question-box').classList.add('hidden');
-          document.getElementById('btn-sim-answer').classList.add('hidden');
-          document.getElementById('host-action-btn').textContent = '🔄 重新開始';
-          renderHostMonitor();
-          broadcastState();
-          showToast('🏁 對戰結束！已公布最終排行榜');
+        multiState.status = 'finished';
+        multiState.roundEnded = true;
+        const actBtn = document.getElementById('host-action-btn');
+        if (actBtn) actBtn.textContent = '🔄 重新開始';
+        const simBtn = document.getElementById('btn-sim-answer');
+        if (simBtn) simBtn.classList.add('hidden');
+        const badge = document.getElementById('host-advance-badge');
+        if (badge) badge.textContent = '🏁 比賽結束';
+        renderHostMonitor();
+        broadcastState();
+        showToast('🏁 比賽結束！已更新最終排行榜');
+      }
+    }
+
+    function addSimulatedPlayer() {
+      const names = ['小明', '小華', '阿傑', '小美', '安娜', '大衛'];
+      const id = 'sim_' + Date.now() + '_' + Math.floor(Math.random() * 100);
+      const name = names[Object.keys(multiState.players).length % names.length] + '_' + Math.floor(Math.random() * 90 + 10);
+      multiState.players[id] = { id, name, score: 0, status: '待命中', correctCount: 0, history: [] };
+      renderHostMonitor();
+      broadcastState();
+      showToast(`已新增測試玩家：${name}`);
+    }
+
+    async function kickPlayer(playerId) {
+      const p = multiState.players[playerId];
+      if (!p) return;
+      delete multiState.players[playerId];
+      if (bc) bc.postMessage({ type: 'KICK_PLAYER', room: currentRoomCode, playerId });
+      const ref = getRoomDocRef(currentRoomCode);
+      if (ref && window.__FB_API__) {
+        try {
+          await window.__FB_API__.updateDoc(ref, { [`players.${playerId}`]: window.__FB_API__.deleteField() });
+        } catch (e) {}
+      }
+      renderHostMonitor();
+      broadcastState();
+      showToast(`已移出玩家：${p.name}`);
+    }
+    async function playerJoinRoom() {
+      const name = document.getElementById('player-nickname-input').value.trim();
+      if (!name) {
+        showToast('請先輸入您的暱稱！', true);
+        return;
+      }
+      myPlayerName = name;
+      myPlayerId = 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      const newPlayer = { id: myPlayerId, name, score: 0, status: '待命中', correctCount: 0, history: [] };
+      multiState.players[myPlayerId] = newPlayer;
+      document.getElementById('player-display-name').textContent = name;
+      document.getElementById('player-join-card').classList.add('hidden');
+      document.getElementById('player-play-card').classList.remove('hidden');
+
+      if (bc) bc.postMessage({ type: 'PLAYER_JOIN', room: currentRoomCode, id: myPlayerId, name });
+      const ref = getRoomDocRef(currentRoomCode);
+      if (ref && window.__FB_API__) {
+        try {
+          await window.__FB_API__.setDoc(ref, { players: { [myPlayerId]: newPlayer } }, { merge: true });
+        } catch (e) {}
+      }
+      showToast('已加入房間，等待主持人開始！');
+    }
+
+    async function playerPressBuzz() {
+      if (bc && myPlayerId) bc.postMessage({ type: 'PLAYER_BUZZ', room: currentRoomCode, id: myPlayerId });
+      const ref = getRoomDocRef(currentRoomCode);
+      if (ref && window.__FB_API__ && myPlayerId) {
+        try {
+          await window.__FB_API__.setDoc(ref, { buzzerId: myPlayerId }, { merge: true });
+        } catch (e) {}
+      }
+    }
+
+    async function playerSubmitChoice(choice) {
+      if (!myPlayerId) return;
+      if (bc) bc.postMessage({ type: 'PLAYER_ANSWER', room: currentRoomCode, id: myPlayerId, choice });
+      const p = multiState.players[myPlayerId];
+      const qIdx = multiState.currentIndex;
+      const q = multiState.questions[qIdx];
+      if (p && q && !p.history.some((h) => h.qIndex === qIdx)) {
+        const isCorrect = choice === q.word;
+        const delta = isCorrect ? 1 : -1;
+        p.score += delta;
+        if (isCorrect) p.correctCount++;
+        p.status = isCorrect ? '答對 (+1)' : '答錯 (-1)';
+        p.history.push({ qIndex: qIdx, word: q.word, choice, isCorrect, delta, elapsed: Math.max(1, multiState.timeLimit - multiState.timeLeft) });
+        const ref = getRoomDocRef(currentRoomCode);
+        if (ref && window.__FB_API__) {
+          try {
+            await window.__FB_API__.setDoc(ref, { players: { [myPlayerId]: p } }, { merge: true });
+          } catch (e) {}
         }
+        updatePlayerView();
       }
     }
 
@@ -1839,6 +2114,7 @@
         if (roomParam) currentRoomCode = roomParam.toUpperCase();
 
         renderAllQRCodes();
+        if (cloudReady) subscribeToCloudRoom(currentRoomCode);
 
         const mode = params.get('mode');
         const role = params.get('role');
