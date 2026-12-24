@@ -115,9 +115,8 @@
               <div class="flex items-center justify-between gap-2 mb-2">
                 <h2 class="text-base font-bold text-slate-100">📚 學習圖鑑</h2>
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">自主學習</span>
+              </div>
               <p class="text-xs text-slate-400">完整收錄 86 筆 C 語言關鍵字、前置處理器、檔案操作與常用函數詞源、用途、範例與發音。</p>
-            </div>
-              <p class="text-xs text-slate-400">自訂 5/10/15/20/30 題與倒數秒數，混合聽音拼字、辨義與用途選擇。</p>
             </div>
             <div class="tech-sub p-3 flex flex-col items-center gap-2">
               <div id="qr-home-learn" class="qr-box w-36 h-36 bg-white p-2 rounded-xl"></div>
@@ -513,6 +512,15 @@
         預設已套用您的 GitHub Pages 網址。若未來更換部署位置，可在此修改並自動記憶於本機 <code class="text-sky-300">localStorage</code>，所有 QR Code 與連結會立即更新。
       </p>
       <input id="input-base-url" type="text" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:border-sky-400" />
+      <div class="pt-2 border-t border-slate-700 space-y-2">
+        <p class="text-xs font-bold text-emerald-300">☁️ 跨裝置雲端同步（Firebase 設定，選填）</p>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          GitHub Pages 本身為靜態網站，若要讓電腦主持人與手機玩家跨裝置同步，請填入同一個 Firebase 專案設定（留空則僅限同裝置分頁同步）。
+        </p>
+        <input id="input-fb-apikey" type="text" placeholder="apiKey" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-1.5 text-xs font-mono text-slate-100" />
+        <input id="input-fb-projectid" type="text" placeholder="projectId" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-1.5 text-xs font-mono text-slate-100" />
+        <input id="input-fb-appid" type="text" placeholder="appId" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-1.5 text-xs font-mono text-slate-100" />
+      </div>
       <div class="flex gap-2 justify-end">
         <button onclick="resetBaseUrl()" class="btn-tech px-3 py-2 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200">恢復預設</button>
         <button onclick="saveBaseUrl()" class="btn-tech px-4 py-2 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white">儲存並更新 QR Code</button>
@@ -559,7 +567,7 @@
     ========================================================================= */
     const DEFAULT_BASE_URL = 'https://' + 'heihei7828.github.io/c-training/';
     const STORAGE_KEY_URL = 'c_game_saved_base_url';
-
+    const STORAGE_KEY_FB = 'c_game_saved_firebase_cfg';
     let appBaseUrl = DEFAULT_BASE_URL;
     let currentRoomCode = 'C101';
     let currentRole = 'host'; // host | player | spectator | delegated_away
@@ -930,6 +938,10 @@
 
     function openSettingsModal() {
       document.getElementById('input-base-url').value = appBaseUrl;
+      const fb = getSavedFirebaseConfig();
+      document.getElementById('input-fb-apikey').value = fb?.apiKey || '';
+      document.getElementById('input-fb-projectid').value = fb?.projectId || '';
+      document.getElementById('input-fb-appid').value = fb?.appId || '';
       document.getElementById('settings-modal').classList.remove('hidden');
     }
     function closeSettingsModal() {
@@ -944,15 +956,40 @@
       if (!val.endsWith('/')) val += '/';
       appBaseUrl = val;
       try { localStorage.setItem(STORAGE_KEY_URL, appBaseUrl); } catch (e) {}
+
+      const apiKey = document.getElementById('input-fb-apikey').value.trim();
+      const projectId = document.getElementById('input-fb-projectid').value.trim();
+      const appId = document.getElementById('input-fb-appid').value.trim();
+      try {
+        if (apiKey && projectId && appId) {
+          localStorage.setItem(STORAGE_KEY_FB, JSON.stringify({
+            apiKey,
+            projectId,
+            appId,
+            authDomain: `${projectId}.firebaseapp.com`
+          }));
+        } else {
+          localStorage.removeItem(STORAGE_KEY_FB);
+        }
+      } catch (e) {}
+
       renderAllQRCodes();
       closeSettingsModal();
-      showToast('✅ 已更新網址並重繪所有 QR Code！');
+      initCloudSync();
+      showToast('✅ 已更新網址與同步設定！');
     }
     function resetBaseUrl() {
       appBaseUrl = DEFAULT_BASE_URL;
-      try { localStorage.removeItem(STORAGE_KEY_URL); } catch (e) {}
+      try {
+        localStorage.removeItem(STORAGE_KEY_URL);
+        localStorage.removeItem(STORAGE_KEY_FB);
+      } catch (e) {}
       document.getElementById('input-base-url').value = appBaseUrl;
+      document.getElementById('input-fb-apikey').value = '';
+      document.getElementById('input-fb-projectid').value = '';
+      document.getElementById('input-fb-appid').value = '';
       renderAllQRCodes();
+      initCloudSync();
       showToast('已恢復預設 GitHub Pages 網址');
     }
 
@@ -963,6 +1000,7 @@
       for (let i = 0; i < 3; i++) code += chars[Math.floor(Math.random() * chars.length)];
       currentRoomCode = code;
       renderAllQRCodes();
+      if (cloudReady) subscribeToCloudRoom(currentRoomCode);
       showToast(`已更換房間代碼為：${currentRoomCode}`);
     }
 
@@ -1415,23 +1453,37 @@
       if (!el) return;
       el.textContent = text;
       el.className = ok
-        ? 'px-2 py-1 rounded-lg bg-slate-900 border border-emerald-500/40 text-[11px] text-emerald-300'
-        : 'px-2 py-1 rounded-lg bg-slate-900 border border-amber-500/40 text-[11px] text-amber-300';
+        ? 'px-2 py-1 rounded-lg bg-emerald-950/70 border border-emerald-600/50 text-[11px] text-emerald-300'
+        : 'px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-amber-300';
     }
 
     function getRoomDocRef(roomCode) {
-      if (!cloudReady || !cloudDb || !cloudUser || !window.__FB_API__) return null;
-      return window.__FB_API__.doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'c_lang_rooms', roomCode);
+      if (!cloudDb || !window.__FB_API__) return null;
+      const code = String(roomCode || currentRoomCode || 'C101').toUpperCase();
+      return window.__FB_API__.doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'c_lang_rooms', code);
+    }
+
+    function getSavedFirebaseConfig() {
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          return JSON.parse(__firebase_config);
+        }
+        const raw = localStorage.getItem(STORAGE_KEY_FB);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
     }
 
     async function initCloudSync() {
       try {
-        if (typeof __firebase_config === 'undefined' || !window.__FB_API__) {
-          setSyncBadge('📡 本機分頁同步模式', false);
+        const firebaseConfig = getSavedFirebaseConfig();
+        if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId || !window.__FB_API__) {
+          cloudReady = false;
+          setSyncBadge('📡 僅同裝置分頁同步（未設定雲端）', false);
           return;
         }
         const { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, getFirestore } = window.__FB_API__;
-        const firebaseConfig = JSON.parse(__firebase_config);
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         cloudDb = getFirestore(app);
@@ -1694,6 +1746,212 @@
       broadcastState();
       showToast(`已移出玩家：${p.name}`);
     }
+
+    function simulateAllAnswers() {
+      const q = multiState.questions[multiState.currentIndex];
+      if (!q || multiState.roundEnded) return;
+      Object.values(multiState.players).forEach((p) => {
+        if (p.history.some((h) => h.qIndex === multiState.currentIndex)) return;
+        const pick = Math.random() < 0.7 ? q.word : q.options[Math.floor(Math.random() * q.options.length)];
+        recordPlayerAnswer(p.id, pick);
+      });
+    }
+
+    function startHostQuestionRound() {
+      clearInterval(hostTimerId);
+      clearInterval(autoNextTimerId);
+      const q = multiState.questions[multiState.currentIndex];
+      if (!q) return;
+
+      multiState.roundEnded = false;
+      multiState.buzzerId = null;
+      multiState.autoNextCountdown = 0;
+      multiState.timeLeft = multiState.timeLimit;
+
+      Object.values(multiState.players).forEach((p) => {
+        p.status = multiState.mode === 'buzz' ? '可搶答' : '作答中';
+      });
+
+      const qBox = document.getElementById('host-question-box');
+      if (qBox) qBox.classList.remove('hidden');
+      const simBtn = document.getElementById('btn-sim-answer');
+      if (simBtn) simBtn.classList.remove('hidden');
+      const buzzBadge = document.getElementById('host-buzz-badge');
+      if (buzzBadge) buzzBadge.classList.add('hidden');
+      const actBtn = document.getElementById('host-action-btn');
+      if (actBtn) actBtn.textContent = multiState.currentIndex + 1 < multiState.questions.length ? '⏭ 下一題' : '🏁 結束對戰';
+
+      document.getElementById('host-q-badge').textContent = `第 ${multiState.currentIndex + 1} / ${multiState.questions.length} 題`;
+      document.getElementById('host-q-prompt').textContent = `哪一個關鍵字 / 函數符合：「${q.desc}」？`;
+      document.getElementById('host-q-options').innerHTML = q.options.map((op) => `
+        <div class="tech-sub px-3 py-2 font-mono text-center ${op === q.word ? 'border-emerald-500/60 text-emerald-300 font-bold' : 'text-slate-300'}">${op}</div>
+      `).join('');
+      document.getElementById('host-q-answer').textContent = `${q.word}（${q.meaning}）`;
+      document.getElementById('host-timer').textContent = `${multiState.timeLeft}s`;
+
+      updateAdvanceBadge();
+      renderHostMonitor();
+      broadcastState();
+
+      hostTimerId = setInterval(() => {
+        multiState.timeLeft--;
+        const tEl = document.getElementById('host-timer');
+        if (tEl) tEl.textContent = `${multiState.timeLeft}s`;
+        broadcastState();
+        if (multiState.timeLeft <= 0) {
+          finishHostQuestionRound();
+        }
+      }, 1000);
+    }
+
+    function finishHostQuestionRound() {
+      clearInterval(hostTimerId);
+      multiState.roundEnded = true;
+      const q = multiState.questions[multiState.currentIndex];
+      Object.values(multiState.players).forEach((p) => {
+        if (!p.history.some((h) => h.qIndex === multiState.currentIndex)) {
+          p.score -= 1;
+          p.status = '超時 (-1)';
+          p.history.push({
+            qIndex: multiState.currentIndex,
+            word: q ? q.word : '',
+            choice: '(超時未答)',
+            isCorrect: false,
+            delta: -1,
+            elapsed: multiState.timeLimit
+          });
+        }
+      });
+
+      renderHostMonitor();
+      broadcastState();
+
+      if (multiState.advanceMode === 'auto') {
+        multiState.autoNextCountdown = 3;
+        updateAdvanceBadge();
+        broadcastState();
+        autoNextTimerId = setInterval(() => {
+          multiState.autoNextCountdown--;
+          updateAdvanceBadge();
+          broadcastState();
+          if (multiState.autoNextCountdown <= 0) {
+            clearInterval(autoNextTimerId);
+            hostStartOrNext();
+          }
+        }, 1000);
+      } else {
+        updateAdvanceBadge();
+      }
+    }
+
+    function recordPlayerAnswer(playerId, choice) {
+      const p = multiState.players[playerId];
+      const q = multiState.questions[multiState.currentIndex];
+      if (!p || !q || multiState.roundEnded) return;
+      if (p.history.some((h) => h.qIndex === multiState.currentIndex)) return;
+      if (multiState.mode === 'buzz' && multiState.buzzerId && multiState.buzzerId !== playerId) return;
+
+      const isCorrect = choice === q.word;
+      const delta = isCorrect ? 1 : -1;
+      p.score += delta;
+      if (isCorrect) p.correctCount++;
+      p.status = isCorrect ? '答對 (+1)' : '答錯 (-1)';
+      p.history.push({
+        qIndex: multiState.currentIndex,
+        word: q.word,
+        choice,
+        isCorrect,
+        delta,
+        elapsed: Math.max(1, multiState.timeLimit - multiState.timeLeft)
+      });
+
+      renderHostMonitor();
+      broadcastState();
+
+      const allAnswered = Object.values(multiState.players).length > 0 &&
+        Object.values(multiState.players).every((pl) => pl.history.some((h) => h.qIndex === multiState.currentIndex));
+      if (multiState.mode === 'buzz' || allAnswered) {
+        finishHostQuestionRound();
+      }
+    }
+
+    function setMonitorMode(mode) {
+      monitorMode = mode;
+      document.getElementById('tab-mon-all').className = mode === 'all'
+        ? 'btn-tech px-3 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white'
+        : 'btn-tech px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-600';
+      document.getElementById('tab-mon-single').className = mode === 'single'
+        ? 'btn-tech px-3 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white'
+        : 'btn-tech px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-600';
+      document.getElementById('host-monitor-all').classList.toggle('hidden', mode !== 'all');
+      document.getElementById('host-monitor-single').classList.toggle('hidden', mode !== 'single');
+      if (mode === 'single') renderSinglePlayerDetail();
+    }
+
+    function renderHostMonitor() {
+      const players = Object.values(multiState.players).sort((a, b) => b.score - a.score);
+      const countEl = document.getElementById('host-player-count');
+      if (countEl) countEl.textContent = players.length;
+
+      const grid = document.getElementById('host-monitor-all');
+      if (grid) {
+        grid.innerHTML = players.length === 0
+          ? '<div class="col-span-full text-center text-xs text-slate-400 py-6">目前尚無玩家加入，請讓學生掃描右側 QR Code 或點擊上方「+ 新增測試玩家」。</div>'
+          : players.map((p, idx) => `
+            <div class="tech-sub p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-bold text-xs text-slate-100">#${idx + 1} ${p.name}</div>
+                <span class="font-mono text-xs font-extrabold text-amber-300">${p.score} 分</span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>${p.status}</span>
+                <span>已答 ${p.history.length} 題</span>
+              </div>
+              <div class="flex gap-1.5 pt-1">
+                <button onclick="transferHostTo('${p.id}')" class="btn-tech flex-1 py-1 rounded bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/40 text-[11px] text-amber-200 font-semibold">👑 移交</button>
+                <button onclick="kickPlayer('${p.id}')" class="btn-tech px-2.5 py-1 rounded bg-rose-600/25 hover:bg-rose-600/40 border border-rose-500/40 text-[11px] text-rose-200 font-semibold">移除</button>
+              </div>
+            </div>
+          `).join('');
+      }
+
+      const sel = document.getElementById('monitor-player-select');
+      if (sel) {
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">— 請選擇要檢視的玩家 —</option>' +
+          players.map((p) => `<option value="${p.id}">${p.name}（${p.score} 分）</option>`).join('');
+        if (prev && multiState.players[prev]) sel.value = prev;
+      }
+      if (monitorMode === 'single') renderSinglePlayerDetail();
+    }
+
+    function renderSinglePlayerDetail() {
+      const sel = document.getElementById('monitor-player-select');
+      const box = document.getElementById('monitor-single-content');
+      if (!sel || !box) return;
+      const p = multiState.players[sel.value];
+      if (!p) {
+        box.textContent = '尚未選擇玩家。';
+        return;
+      }
+      const rows = (p.history || []).map((h) => `
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-800 text-xs">
+          <span>第 ${h.qIndex + 1} 題：作答 <strong class="font-mono text-sky-300">${h.choice}</strong>（正解 ${h.word}，耗時 ${h.elapsed}s）</span>
+          <span class="${h.isCorrect ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}">${h.delta > 0 ? '+1' : '-1'}</span>
+        </div>
+      `).join('');
+      box.innerHTML = `<div class="font-bold text-slate-100 mb-2">${p.name} — 總分 ${p.score} 分（答對 ${p.correctCount} 題）</div>` + (rows || '<p class="text-slate-400">尚無作答紀錄。</p>');
+    }
+
+    function enterPlayerJoinScreen() {
+      currentRole = 'player';
+      myPlayerId = null;
+      myPlayerName = '';
+      document.getElementById('player-join-card').classList.remove('hidden');
+      document.getElementById('player-play-card').classList.add('hidden');
+      switchView('player');
+    }
+
     async function playerJoinRoom() {
       const name = document.getElementById('player-nickname-input').value.trim();
       if (!name) {
@@ -1715,20 +1973,19 @@
           await window.__FB_API__.setDoc(ref, { players: { [myPlayerId]: newPlayer } }, { merge: true });
         } catch (e) {}
       }
+      updatePlayerView();
       showToast('已加入房間，等待主持人開始！');
     }
 
-    async function playerPressBuzz() {
+    function playerPressBuzz() {
       if (bc && myPlayerId) bc.postMessage({ type: 'PLAYER_BUZZ', room: currentRoomCode, id: myPlayerId });
       const ref = getRoomDocRef(currentRoomCode);
       if (ref && window.__FB_API__ && myPlayerId) {
-        try {
-          await window.__FB_API__.setDoc(ref, { buzzerId: myPlayerId }, { merge: true });
-        } catch (e) {}
+        window.__FB_API__.setDoc(ref, { buzzerId: myPlayerId }, { merge: true }).catch(() => {});
       }
     }
 
-    async function playerSubmitChoice(choice) {
+    function playerSubmitChoice(choice) {
       if (!myPlayerId) return;
       if (bc) bc.postMessage({ type: 'PLAYER_ANSWER', room: currentRoomCode, id: myPlayerId, choice });
       const p = multiState.players[myPlayerId];
@@ -1743,238 +2000,10 @@
         p.history.push({ qIndex: qIdx, word: q.word, choice, isCorrect, delta, elapsed: Math.max(1, multiState.timeLimit - multiState.timeLeft) });
         const ref = getRoomDocRef(currentRoomCode);
         if (ref && window.__FB_API__) {
-          try {
-            await window.__FB_API__.setDoc(ref, { players: { [myPlayerId]: p } }, { merge: true });
-          } catch (e) {}
+          window.__FB_API__.setDoc(ref, { players: { [myPlayerId]: p } }, { merge: true }).catch(() => {});
         }
         updatePlayerView();
       }
-    }
-
-    function startHostQuestionRound() {
-      clearInterval(hostTimerId);
-      clearInterval(autoNextTimerId);
-      const q = multiState.questions[multiState.currentIndex];
-      multiState.timeLeft = multiState.timeLimit;
-      multiState.autoNextCountdown = 0;
-      multiState.roundEnded = false;
-      multiState.buzzerId = null;
-
-      Object.values(multiState.players).forEach((p) => {
-        p.status = multiState.mode === 'buzz' ? '等待搶答' : '作答中';
-      });
-
-      document.getElementById('host-question-box').classList.remove('hidden');
-      document.getElementById('btn-sim-answer').classList.remove('hidden');
-      document.getElementById('host-q-badge').textContent = `第 ${multiState.currentIndex + 1} / ${multiState.questions.length} 題`;
-      document.getElementById('host-q-prompt').textContent = `哪一個關鍵字 / 函數符合：「${q.desc}」？`;
-      document.getElementById('host-q-answer').textContent = q.word;
-      document.getElementById('host-q-options').innerHTML = q.options.map((op) => `<div class="tech-sub p-2 text-center font-mono ${op === q.word ? 'border-emerald-500 text-emerald-300' : 'text-slate-300'}">${op}</div>`).join('');
-      document.getElementById('host-timer').textContent = `${multiState.timeLeft}s`;
-      document.getElementById('host-buzz-badge').classList.add('hidden');
-      document.getElementById('host-action-btn').textContent = (multiState.currentIndex + 1 === multiState.questions.length) ? '🏁 結束並顯示排行' : '⏭ 下一題';
-
-      updateAdvanceBadge();
-      renderHostMonitor();
-      broadcastState();
-
-      hostTimerId = setInterval(() => {
-        multiState.timeLeft--;
-        document.getElementById('host-timer').textContent = `${multiState.timeLeft}s`;
-        broadcastState();
-        if (multiState.timeLeft <= 0) {
-          clearInterval(hostTimerId);
-          handleRoundTimeout();
-        }
-      }, 1000);
-    }
-
-    function concludeCurrentRound() {
-      if (multiState.roundEnded) return;
-      clearInterval(hostTimerId);
-      multiState.roundEnded = true;
-      updateAdvanceBadge();
-      broadcastState();
-
-      if (multiState.advanceMode === 'auto') {
-        multiState.autoNextCountdown = 3;
-        updateAdvanceBadge();
-        broadcastState();
-        clearInterval(autoNextTimerId);
-        autoNextTimerId = setInterval(() => {
-          multiState.autoNextCountdown--;
-          updateAdvanceBadge();
-          broadcastState();
-          if (multiState.autoNextCountdown <= 0) {
-            clearInterval(autoNextTimerId);
-            hostStartOrNext();
-          }
-        }, 1000);
-      }
-    }
-
-    function handleRoundTimeout() {
-      const qIdx = multiState.currentIndex;
-      const q = multiState.questions[qIdx];
-      Object.values(multiState.players).forEach((p) => {
-        const answered = p.history.some((h) => h.qIndex === qIdx);
-        if (!answered && multiState.mode === 'sync') {
-          p.score -= 1;
-          p.status = '超時 (-1)';
-          p.history.push({ qIndex: qIdx, word: q.word, choice: '(超時)', isCorrect: false, delta: -1, elapsed: multiState.timeLimit });
-        }
-      });
-      renderHostMonitor();
-      concludeCurrentRound();
-    }
-
-    function recordPlayerAnswer(playerId, choice) {
-      if (multiState.status !== 'playing' || multiState.roundEnded) return;
-      const p = multiState.players[playerId];
-      const qIdx = multiState.currentIndex;
-      const q = multiState.questions[qIdx];
-      if (!p || !q || p.history.some((h) => h.qIndex === qIdx)) return;
-
-      const isCorrect = choice === q.word;
-      const delta = isCorrect ? 1 : -1;
-      p.score += delta;
-      if (isCorrect) p.correctCount++;
-      p.status = isCorrect ? '答對 (+1)' : '答錯 (-1)';
-      p.history.push({
-        qIndex: qIdx,
-        word: q.word,
-        choice,
-        isCorrect,
-        delta,
-        elapsed: Math.max(1, multiState.timeLimit - multiState.timeLeft)
-      });
-      renderHostMonitor();
-      broadcastState();
-
-      const allPlayers = Object.values(multiState.players);
-      const allAnswered = allPlayers.length > 0 && allPlayers.every((pl) => pl.history.some((h) => h.qIndex === qIdx));
-      if (multiState.mode === 'buzz' || allAnswered) {
-        concludeCurrentRound();
-      }
-    }
-
-    function simulateAllAnswers() {
-      const q = multiState.questions[multiState.currentIndex];
-      if (!q) return;
-      Object.values(multiState.players).forEach((p) => {
-        const choice = Math.random() > 0.35 ? q.word : q.options.find((x) => x !== q.word);
-        recordPlayerAnswer(p.id, choice);
-      });
-    }
-
-    function setMonitorMode(mode) {
-      monitorMode = mode;
-      document.getElementById('tab-mon-all').className = mode === 'all'
-        ? 'btn-tech px-3 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white'
-        : 'btn-tech px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-600';
-      document.getElementById('tab-mon-single').className = mode === 'single'
-        ? 'btn-tech px-3 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white'
-        : 'btn-tech px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-600';
-      document.getElementById('host-monitor-all').classList.toggle('hidden', mode !== 'all');
-      document.getElementById('host-monitor-single').classList.toggle('hidden', mode !== 'single');
-      renderHostMonitor();
-    }
-
-    function inspectPlayer(playerId) {
-      setMonitorMode('single');
-      const sel = document.getElementById('monitor-player-select');
-      if (sel) sel.value = playerId;
-      renderSinglePlayerDetail();
-    }
-
-    function renderHostMonitor() {
-      const players = Object.values(multiState.players).sort((a, b) => b.score - a.score);
-      document.getElementById('host-player-count').textContent = players.length;
-
-      const allBox = document.getElementById('host-monitor-all');
-      if (players.length === 0) {
-        allBox.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-6">目前尚無玩家加入，請讓學生掃描右側 QR Code 或點擊上方「+ 新增測試玩家」。</div>`;
-      } else {
-        allBox.innerHTML = players.map((p, idx) => `
-          <div class="tech-sub p-3 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-sm text-slate-100">#${idx + 1} ${p.name}</span>
-              <span class="font-mono font-extrabold text-amber-300">${p.score} 分</span>
-            </div>
-            <div class="flex items-center justify-between text-[11px] text-slate-400">
-              <span>狀態：<strong class="text-sky-300">${p.status}</strong></span>
-              <span>答對：${p.correctCount} 題</span>
-            </div>
-            <div class="flex gap-1.5 pt-1">
-              <button onclick="inspectPlayer('${p.id}')" class="btn-tech flex-1 py-1 rounded text-[11px] font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100">檢視歷程</button>
-              <button onclick="transferHostTo('${p.id}')" class="btn-tech px-2 py-1 rounded text-[11px] font-bold bg-amber-600/80 hover:bg-amber-500 text-slate-950" title="暫時移交控制權">👑</button>
-              <button onclick="kickPlayer('${p.id}')" class="btn-tech px-2.5 py-1 rounded text-[11px] font-bold bg-rose-600/80 hover:bg-rose-500 text-white">移除</button>
-            </div>
-          </div>
-        `).join('');
-      }
-
-      const sel = document.getElementById('monitor-player-select');
-      const prevVal = sel.value;
-      sel.innerHTML = '<option value="">— 請選擇要檢視的玩家 —</option>' + players.map((p) => `<option value="${p.id}">${p.name}（${p.score} 分）</option>`).join('');
-      if (prevVal && multiState.players[prevVal]) sel.value = prevVal;
-      renderSinglePlayerDetail();
-    }
-
-    function renderSinglePlayerDetail() {
-      const id = document.getElementById('monitor-player-select').value;
-      const box = document.getElementById('monitor-single-content');
-      const p = multiState.players[id];
-      if (!p) {
-        box.textContent = '請先選擇一名玩家以檢視詳細作答歷程。';
-        return;
-      }
-      if (p.history.length === 0) {
-        box.innerHTML = `<p class="font-bold text-slate-200 mb-1">${p.name}（目前 ${p.score} 分）</p><p class="text-slate-400">尚無作答紀錄。</p>`;
-        return;
-      }
-      box.innerHTML = `
-        <p class="font-bold text-slate-100 mb-2">${p.name} — 總分：<span class="text-amber-300">${p.score}</span> 分 ｜ 答對：${p.correctCount} 題</p>
-        <div class="space-y-1.5">
-          ${p.history.map((h) => `
-            <div class="flex items-center justify-between p-2 rounded bg-slate-900 border border-slate-700">
-              <span>第 ${h.qIndex + 1} 題：<strong class="font-mono text-sky-300">${h.word}</strong>（作答：${h.choice}）</span>
-              <span class="${h.isCorrect ? 'text-emerald-400' : 'text-rose-400'} font-bold">${h.isCorrect ? '+1' : '-1'}（${h.elapsed}s）</span>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    // 玩家加入與作答畫面
-    function enterPlayerJoinScreen() {
-      currentRole = 'player';
-      switchView('player');
-      document.getElementById('player-join-card').classList.remove('hidden');
-      document.getElementById('player-play-card').classList.add('hidden');
-    }
-
-    function playerJoinRoom() {
-      const name = document.getElementById('player-nickname-input').value.trim();
-      if (!name) {
-        showToast('請先輸入您的暱稱！', true);
-        return;
-      }
-      myPlayerName = name;
-      myPlayerId = 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-      document.getElementById('player-display-name').textContent = name;
-      document.getElementById('player-join-card').classList.add('hidden');
-      document.getElementById('player-play-card').classList.remove('hidden');
-      if (bc) bc.postMessage({ type: 'PLAYER_JOIN', room: currentRoomCode, id: myPlayerId, name });
-      showToast('已加入房間，等待主持人開始！');
-    }
-
-    function playerPressBuzz() {
-      if (bc && myPlayerId) bc.postMessage({ type: 'PLAYER_BUZZ', room: currentRoomCode, id: myPlayerId });
-    }
-
-    function playerSubmitChoice(choice) {
-      if (bc && myPlayerId) bc.postMessage({ type: 'PLAYER_ANSWER', room: currentRoomCode, id: myPlayerId, choice });
     }
 
     function enterSpectatorMode() {
