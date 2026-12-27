@@ -566,6 +566,13 @@
        1. 系統設定與全域狀態（使用字串拼接避免誤觸外部網址存取限制）
     ========================================================================= */
     const DEFAULT_BASE_URL = 'https://' + 'heihei7828.github.io/c-training/';
+    // 【重要】若要讓手機與電腦免設定直接同步，請將 Firebase 控制台的設定貼在下方
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: '',
+      authDomain: '',
+      projectId: '',
+      appId: ''
+    };
     const STORAGE_KEY_URL = 'c_game_saved_base_url';
     const STORAGE_KEY_FB = 'c_game_saved_firebase_cfg';
     let appBaseUrl = DEFAULT_BASE_URL;
@@ -878,15 +885,9 @@
       const base = appBaseUrl.endsWith('/') ? appBaseUrl : appBaseUrl + '/';
       if (key === 'learn') return `${base}?mode=learn`;
       if (key === 'solo') return `${base}?mode=solo`;
-      let url = base;
-      if (key === 'player') url = `${base}?mode=multi&role=player&room=${currentRoomCode}`;
-      if (key === 'spectator') url = `${base}?mode=multi&role=spectator&room=${currentRoomCode}`;
-      // 若主持人有設定 Firebase，自動將設定編碼帶入 URL，讓手機掃碼後免手動設定即可連線
-      const fb = getSavedFirebaseConfig();
-      if (fb && fb.apiKey && fb.projectId && fb.appId) {
-        url += `&fbKey=${encodeURIComponent(fb.apiKey)}&fbPid=${encodeURIComponent(fb.projectId)}&fbAid=${encodeURIComponent(fb.appId)}`;
-      }
-      return url;
+      if (key === 'player') return `${base}?mode=multi&role=player&room=${currentRoomCode}`;
+      if (key === 'spectator') return `${base}?mode=multi&role=spectator&room=${currentRoomCode}`;
+      return base;
     }
 
     function renderAllQRCodes() {
@@ -1474,21 +1475,17 @@
         if (typeof __firebase_config !== 'undefined' && __firebase_config) {
           return JSON.parse(__firebase_config);
         }
-        // 優先讀取 QR Code 網址上帶來的 Firebase 設定
-        const params = new URLSearchParams(window.location.search);
-        const fbKey = params.get('fbKey');
-        const fbPid = params.get('fbPid');
-        const fbAid = params.get('fbAid');
-        if (fbKey && fbPid && fbAid) {
-          return {
-            apiKey: fbKey,
-            projectId: fbPid,
-            appId: fbAid,
-            authDomain: `${fbPid}.firebaseapp.com`
-          };
-        }
+        // 1. 優先讀取使用者在「進階設定」手動儲存的設定
         const raw = localStorage.getItem(STORAGE_KEY_FB);
-        return raw ? JSON.parse(raw) : null;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.apiKey && parsed.projectId && parsed.appId) return parsed;
+        }
+        // 2. 否則讀取直接寫在程式碼裡的 DEFAULT_FIREBASE_CONFIG
+        if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId && DEFAULT_FIREBASE_CONFIG.appId) {
+          return DEFAULT_FIREBASE_CONFIG;
+        }
+        return null;
       } catch (e) {
         return null;
       }
