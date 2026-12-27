@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>C語言關鍵字與常用函數互動學習小遊戲</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
@@ -1009,6 +1010,7 @@
       for (let i = 0; i < 3; i++) code += chars[Math.floor(Math.random() * chars.length)];
       currentRoomCode = code;
       renderAllQRCodes();
+      if (bc.peer) bc.start(bc.asHost);
       if (cloudReady) subscribeToCloudRoom(currentRoomCode);
       showToast(`已更換房間代碼為：${currentRoomCode}`);
     }
@@ -1429,7 +1431,68 @@
     /* =========================================================================
        10. 多人對戰（雲端即時同步 Firebase Firestore + BroadcastChannel 雙軌備援）
     ========================================================================= */
-    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('c_lang_game_sync_channel') : null;
+    /* 手機與主持人直接連線（PeerJS / WebRTC），用法與原本的 BroadcastChannel 相同 */
+    const bc = {
+      peer: null, conns: [], hostConn: null, asHost: false, room: '', since: 0, onmessage: null,
+      hostId(room) { return 'heihei7828-ctraining-' + room; },
+      start(asHost) {
+        if (typeof Peer === 'undefined') { setSyncBadge('❌ 連線元件載入失敗，請重新整理', false); return; }
+        if (this.peer && !this.peer.destroyed && this.asHost === asHost && this.room === currentRoomCode) return;
+        if (this.peer) this.peer.destroy();
+        this.asHost = asHost; this.room = currentRoomCode; this.conns = []; this.hostConn = null;
+        setSyncBadge('⏳ 連線中…', false);
+        const peer = asHost ? new Peer(this.hostId(this.room)) : new Peer();
+        this.peer = peer;
+        peer.on('open', () => {
+          if (asHost) setSyncBadge('🟢 房間已開啟，等待手機加入', true);
+          else this.connect();
+        });
+        if (asHost) peer.on('connection', (c) => {
+          c.on('open', () => { this.conns.push(c); broadcastState(); });
+          c.on('data', (d) => {
+            this.conns.forEach((o) => { if (o !== c && o.open) o.send(d); });
+            if (this.onmessage) this.onmessage({ data: d });
+          });
+          c.on('close', () => { this.conns = this.conns.filter((o) => o !== c); });
+        });
+        peer.on('error', (e) => {
+          if (e.type === 'unavailable-id') setSyncBadge('❌ 房間代碼已被使用，請關閉其他主持分頁或更換代碼', false);
+          else if (e.type === 'peer-unavailable') setSyncBadge('⏳ 找不到主持人，請先開啟主持人頁面', false);
+          else setSyncBadge('❌ 連線失敗：' + e.type, false);
+        });
+      },
+      connect() {
+        this.since = Date.now();
+        if (this.hostConn) this.hostConn.close();
+        const c = this.peer.connect(this.hostId(this.room), { reliable: true });
+        this.hostConn = c;
+        c.on('open', () => { setSyncBadge('🟢 已連上主持人', true); this.sendJoin(); });
+        c.on('data', (d) => { if (this.onmessage) this.onmessage({ data: d }); });
+      },
+      sendJoin() {
+        const kicked = !document.getElementById('kicked-modal').classList.contains('hidden');
+        if (myPlayerId && !kicked) this.postMessage({ type: 'PLAYER_JOIN', room: currentRoomCode, id: myPlayerId, name: myPlayerName });
+      },
+      postMessage(msg) {
+        const list = this.asHost ? this.conns : [this.hostConn];
+        list.forEach((c) => { if (c && c.open) c.send(msg); });
+      },
+      tick() {
+        const p = this.peer;
+        if (!p) return;
+        if (p.destroyed) { this.peer = null; this.start(this.asHost); return; }
+        if (p.disconnected) { p.reconnect(); return; }
+        if (this.asHost) {
+          renderHostMonitor();
+          if (currentRole !== 'delegated_away') broadcastState();
+        } else if (this.hostConn && this.hostConn.open) {
+          if (!multiState.players[myPlayerId]) this.sendJoin();
+        } else if (p.open && Date.now() - this.since > 8000) {
+          this.connect();
+        }
+      }
+    };
+    setInterval(() => bc.tick(), 3000);   // 每 3 秒自動刷新
     let cloudDb = null;
     let cloudAppId = typeof __app_id !== 'undefined' ? __app_id : 'c-lang-training-default';
     let cloudUser = null;
@@ -1507,7 +1570,6 @@
         const firebaseConfig = getSavedFirebaseConfig();
         if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId || !window.__FB_API__) {
           cloudReady = false;
-          setSyncBadge('📡 僅同裝置分頁同步（未設定雲端）', false);
           return;
         }
         const { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, getFirestore } = window.__FB_API__;
@@ -1657,6 +1719,7 @@
         return;
       }
       switchView('host');
+      if (isOriginalHost) bc.start(true);
       renderHostMonitor();
       updateAdvanceBadge();
       if (cloudReady) subscribeToCloudRoom(currentRoomCode);
@@ -2002,8 +2065,10 @@
         } catch (e) {
           showToast('雲端寫入失敗，主持人看不到你，請檢查 Firebase 規則', true);
         }
+      } else if (bc.hostConn && bc.hostConn.open) {
+        showToast('已加入房間，等待主持人開始！');
       } else {
-        showToast('雲端未連線，主持人在其他裝置會看不到你', true);
+        showToast('正在連線主持人，請保持此頁面開啟');
       }
       updatePlayerView();
     }
@@ -2125,7 +2190,7 @@
         if (!data || data.room !== currentRoomCode) return;
 
         if (data.type === 'PLAYER_JOIN' && (isOriginalHost || isDelegatedHost)) {
-          multiState.players[data.id] = { id: data.id, name: data.name, score: 0, status: '待命中', correctCount: 0, history: [] };
+          if (!multiState.players[data.id]) multiState.players[data.id] = { id: data.id, name: data.name, score: 0, status: '待命中', correctCount: 0, history: [] };
           renderHostMonitor();
           broadcastState();
         } else if (data.type === 'PLAYER_BUZZ' && (isOriginalHost || isDelegatedHost)) {
@@ -2187,11 +2252,13 @@
           roleLockedByUrl = true;
           applyRolePermissions();
           enterPlayerJoinScreen();
+          bc.start(false);
         } else if (mode === 'multi' && role === 'spectator') {
           isOriginalHost = false;
           roleLockedByUrl = true;
           applyRolePermissions();
           enterSpectatorMode();
+          bc.start(false);
         } else {
           applyRolePermissions();
           switchView('home');
