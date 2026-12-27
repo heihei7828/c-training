@@ -547,7 +547,7 @@
   </footer>
 
   <div style="position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;gap:8px;align-items:center;padding:6px;background:#020617;font-size:12px;color:#94a3b8">
-    <span>版本 v5</span><button onclick="replayQuestion()" style="padding:2px 10px;border-radius:8px;background:#1e293b;color:#e2e8f0">🔊 再念一次題目</button><span id="sync-status-badge">尚未連線</span>
+    <span>版本 v6</span><button onclick="replayQuestion()" style="padding:2px 10px;border-radius:8px;background:#1e293b;color:#e2e8f0">🔊 再念一次題目</button><span id="sync-status-badge">尚未連線</span>
   </div>
   <div id="transfer-modal" style="display:none;position:fixed;inset:0;z-index:60;background:rgba(2,6,23,.85);align-items:center;justify-content:center;padding:20px">
     <div style="background:#1e293b;border-radius:16px;padding:24px;text-align:center;color:#e2e8f0;max-width:320px">
@@ -1510,6 +1510,7 @@
       },
       tick() {
         if (!this.started) return;
+        if (!this.asHost && myPlayerId) this.postMessage({ type: 'PLAYER_PING', room: currentRoomCode, id: myPlayerId });
         if (!this.clients.some((c) => c.connected)) { setSyncBadge('❌ 連不上伺服器，重試中…', false); return; }
         if (this.asHost || isDelegatedHost) {
           setSyncBadge(this.asHost ? '🟢 房間已開啟' : '🟢 代理主持中', true);
@@ -1722,6 +1723,7 @@
     }
 
     let pendingTransferId = null;
+    const lastSeen = {};
 
     function transferHostTo(playerId) {
       const p = multiState.players[playerId];
@@ -2308,6 +2310,34 @@
         }
         if (isDelegatedHost && data.type === 'SYNC_STATE' && data.state.delegatedHostId !== myPlayerId) {
           endDelegation(data.state);
+          return;
+        }
+
+        if ((isOriginalHost || isDelegatedHost) && data.id && data.type.startsWith('PLAYER_')) {
+          // 同一暱稱重新進入時，接回原本的帳號
+          if (data.type === 'PLAYER_JOIN' && !multiState.players[data.id]) {
+            const old = Object.values(multiState.players).find((p) => p.name === data.name);
+            if (old) {
+              const online = Date.now() - (lastSeen[old.id] || 0) < 10000;
+              bc.postMessage({ type: online ? 'NAME_TAKEN' : 'ADOPT_ID', room: currentRoomCode, target: data.id, oldId: old.id });
+              broadcastState();
+              return;
+            }
+          }
+          if (multiState.players[data.id]) lastSeen[data.id] = Date.now();
+          if (data.type === 'PLAYER_PING') return;
+        }
+        if (data.type === 'ADOPT_ID' && data.target === myPlayerId) {
+          myPlayerId = data.oldId;
+          try { localStorage.setItem('ct_player_' + currentRoomCode, JSON.stringify({ id: myPlayerId, name: myPlayerName })); } catch (e) {}
+          updatePlayerView();
+          return;
+        }
+        if (data.type === 'NAME_TAKEN' && data.target === myPlayerId) {
+          try { localStorage.removeItem('ct_player_' + currentRoomCode); } catch (e) {}
+          delete multiState.players[myPlayerId];
+          enterPlayerJoinScreen();
+          showToast('這個暱稱正在使用中，請關掉舊頁面，10 秒後再加入', true);
           return;
         }
 
