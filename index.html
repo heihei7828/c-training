@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>C語言關鍵字與常用函數互動學習小遊戲</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
@@ -193,7 +193,6 @@
             💡 <strong class="text-sky-300">跨裝置即時連線同步：</strong>系統已整合雲端即時資料庫與 <code class="px-1.5 py-0.5 rounded bg-slate-900 text-emerald-300">BroadcastChannel</code> 雙軌備援，主持人電腦與玩家手機掃碼即可即時連線對戰！
           </div>
           <div class="flex items-center gap-2">
-            <span id="sync-status-badge" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-emerald-300">🔄 同步初始化中…</span>
             <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 font-mono text-xs text-amber-300">房間代碼：<span id="home-room-code">C101</span></span>
           </div>
         </div>
@@ -547,6 +546,9 @@
     C語言關鍵字與常用函數互動學習小遊戲 • 86筆完整題庫 • 雲端跨裝置同步 + BroadcastChannel 備援 • 內嵌純 JS QR Code
   </footer>
 
+  <div style="position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;gap:8px;align-items:center;padding:6px;background:#020617;font-size:12px;color:#94a3b8">
+    <span>版本 v4</span><span id="sync-status-badge">尚未連線</span>
+  </div>
   <!-- Firebase 雲端即時資料庫 SDK（支援跨裝置同步） -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -566,7 +568,10 @@
     /* =========================================================================
        1. 系統設定與全域狀態（使用字串拼接避免誤觸外部網址存取限制）
     ========================================================================= */
-    const DEFAULT_BASE_URL = 'https://' + 'heihei7828.github.io/c-training/';
+    // 上傳到哪個網域，QR Code 就自動用哪個網址
+    const DEFAULT_BASE_URL = location.protocol.startsWith('http')
+      ? location.origin + location.pathname.replace(/index\.html$/, '')
+      : 'https://' + 'heihei7828.github.io/c-training/';
     // ▼▼▼ 把 Firebase 控制台的設定填在這三個引號裡 ▼▼▼
     const FIREBASE_CONFIG = {
       apiKey: '',
@@ -1010,7 +1015,7 @@
       for (let i = 0; i < 3; i++) code += chars[Math.floor(Math.random() * chars.length)];
       currentRoomCode = code;
       renderAllQRCodes();
-      if (bc.peer) bc.start(bc.asHost);
+      if (bc.started) bc.start(bc.asHost);
       if (cloudReady) subscribeToCloudRoom(currentRoomCode);
       showToast(`已更換房間代碼為：${currentRoomCode}`);
     }
@@ -1431,64 +1436,60 @@
     /* =========================================================================
        10. 多人對戰（雲端即時同步 Firebase Firestore + BroadcastChannel 雙軌備援）
     ========================================================================= */
-    /* 手機與主持人直接連線（PeerJS / WebRTC），用法與原本的 BroadcastChannel 相同 */
+    /* 透過公共 MQTT 中轉伺服器同步：手機與電腦不需在同一個網路 */
+    const SYNC_SERVERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
     const bc = {
-      peer: null, conns: [], hostConn: null, asHost: false, room: '', since: 0, onmessage: null,
-      hostId(room) { return 'heihei7828-ctraining-' + room; },
+      clients: [], asHost: false, started: false, room: '', lastSync: 0, onmessage: null,
+      me: 'c_' + Math.random().toString(36).slice(2), seq: 0, seen: new Set(),
+      topic() { return 'heihei7828/ctraining/' + this.room; },
       start(asHost) {
-        if (typeof Peer === 'undefined') { setSyncBadge('❌ 連線元件載入失敗，請重新整理', false); return; }
-        if (this.peer && !this.peer.destroyed && this.asHost === asHost && this.room === currentRoomCode) return;
-        if (this.peer) this.peer.destroy();
-        this.asHost = asHost; this.room = currentRoomCode; this.conns = []; this.hostConn = null;
+        if (typeof mqtt === 'undefined') { setSyncBadge('❌ 連線元件載入失敗，請重新整理', false); return; }
+        if (this.started && this.asHost === asHost && this.room === currentRoomCode) return;
+        this.clients.forEach((c) => c.end(true));
+        this.started = true; this.asHost = asHost; this.room = currentRoomCode; this.lastSync = 0;
         setSyncBadge('⏳ 連線中…', false);
-        const peer = asHost ? new Peer(this.hostId(this.room)) : new Peer();
-        this.peer = peer;
-        peer.on('open', () => {
-          if (asHost) setSyncBadge('🟢 房間已開啟，等待手機加入', true);
-          else this.connect();
-        });
-        if (asHost) peer.on('connection', (c) => {
-          c.on('open', () => { this.conns.push(c); broadcastState(); });
-          c.on('data', (d) => {
-            this.conns.forEach((o) => { if (o !== c && o.open) o.send(d); });
-            if (this.onmessage) this.onmessage({ data: d });
-          });
-          c.on('close', () => { this.conns = this.conns.filter((o) => o !== c); });
-        });
-        peer.on('error', (e) => {
-          if (e.type === 'unavailable-id') setSyncBadge('❌ 房間代碼已被使用，請關閉其他主持分頁或更換代碼', false);
-          else if (e.type === 'peer-unavailable') setSyncBadge('⏳ 找不到主持人，請先開啟主持人頁面', false);
-          else setSyncBadge('❌ 連線失敗：' + e.type, false);
+        // 同時連兩台伺服器，其中一台故障時仍可使用
+        this.clients = SYNC_SERVERS.map((url) => {
+          const c = mqtt.connect(url, { connectTimeout: 8000, reconnectPeriod: 3000 });
+          c.on('connect', () => c.subscribe(this.topic(), () => {
+            if (this.asHost) { setSyncBadge('🟢 房間已開啟，等待手機加入', true); broadcastState(); }
+            else { if (!this.lastSync) setSyncBadge('⏳ 已連上伺服器，等待主持人', false); this.sendJoin(); }
+          }));
+          c.on('message', (t, raw) => this.receive(t, raw));
+          c.on('error', () => {});
+          return c;
         });
       },
-      connect() {
-        this.since = Date.now();
-        if (this.hostConn) this.hostConn.close();
-        const c = this.peer.connect(this.hostId(this.room), { reliable: true });
-        this.hostConn = c;
-        c.on('open', () => { setSyncBadge('🟢 已連上主持人', true); this.sendJoin(); });
-        c.on('data', (d) => { if (this.onmessage) this.onmessage({ data: d }); });
+      receive(t, raw) {
+        let m;
+        try { m = JSON.parse(raw.toString()); } catch (e) { return; }
+        if (t !== this.topic() || m.from === this.me || this.seen.has(m.mid)) return;
+        this.seen.add(m.mid);
+        if (this.seen.size > 500) this.seen.delete(this.seen.values().next().value);
+        if (!this.asHost && m.data.type === 'SYNC_STATE') {
+          this.lastSync = Date.now();
+          setSyncBadge('🟢 已連上主持人', true);
+        }
+        if (this.onmessage) this.onmessage({ data: m.data });
       },
       sendJoin() {
         const kicked = !document.getElementById('kicked-modal').classList.contains('hidden');
         if (myPlayerId && !kicked) this.postMessage({ type: 'PLAYER_JOIN', room: currentRoomCode, id: myPlayerId, name: myPlayerName });
       },
-      postMessage(msg) {
-        const list = this.asHost ? this.conns : [this.hostConn];
-        list.forEach((c) => { if (c && c.open) c.send(msg); });
+      postMessage(data) {
+        const text = JSON.stringify({ from: this.me, mid: this.me + ':' + (++this.seq), data });
+        this.clients.forEach((c) => { if (c.connected) c.publish(this.topic(), text, { qos: 1 }); });
       },
       tick() {
-        const p = this.peer;
-        if (!p) return;
-        if (p.destroyed) { this.peer = null; this.start(this.asHost); return; }
-        if (p.disconnected) { p.reconnect(); return; }
+        if (!this.started) return;
+        if (!this.clients.some((c) => c.connected)) { setSyncBadge('❌ 連不上伺服器，重試中…', false); return; }
         if (this.asHost) {
+          setSyncBadge('🟢 房間已開啟', true);
           renderHostMonitor();
           if (currentRole !== 'delegated_away') broadcastState();
-        } else if (this.hostConn && this.hostConn.open) {
-          if (!multiState.players[myPlayerId]) this.sendJoin();
-        } else if (p.open && Date.now() - this.since > 8000) {
-          this.connect();
+        } else {
+          if (Date.now() - this.lastSync > 10000) setSyncBadge('⏳ 找不到主持人，請確認主持人頁面開著', false);
+          if (!this.lastSync || !multiState.players[myPlayerId]) this.sendJoin();
         }
       }
     };
@@ -1566,6 +1567,7 @@
     }
 
     async function initCloudSync() {
+      return; // 已改用 MQTT 中轉同步，停用 Firebase
       try {
         const firebaseConfig = getSavedFirebaseConfig();
         if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId || !window.__FB_API__) {
@@ -2049,6 +2051,7 @@
         return;
       }
       myPlayerName = name;
+      setTimeout(() => bc.sendJoin(), 0);
       myPlayerId = 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
       const newPlayer = { id: myPlayerId, name, score: 0, status: '待命中', correctCount: 0, history: [] };
       multiState.players[myPlayerId] = newPlayer;
@@ -2065,7 +2068,7 @@
         } catch (e) {
           showToast('雲端寫入失敗，主持人看不到你，請檢查 Firebase 規則', true);
         }
-      } else if (bc.hostConn && bc.hostConn.open) {
+      } else if (bc.lastSync) {
         showToast('已加入房間，等待主持人開始！');
       } else {
         showToast('正在連線主持人，請保持此頁面開啟');
