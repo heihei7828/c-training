@@ -547,7 +547,14 @@
   </footer>
 
   <div style="position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;gap:8px;align-items:center;padding:6px;background:#020617;font-size:12px;color:#94a3b8">
-    <span>版本 v4</span><span id="sync-status-badge">尚未連線</span>
+    <span>版本 v5</span><button onclick="replayQuestion()" style="padding:2px 10px;border-radius:8px;background:#1e293b;color:#e2e8f0">🔊 再念一次題目</button><span id="sync-status-badge">尚未連線</span>
+  </div>
+  <div id="transfer-modal" style="display:none;position:fixed;inset:0;z-index:60;background:rgba(2,6,23,.85);align-items:center;justify-content:center;padding:20px">
+    <div style="background:#1e293b;border-radius:16px;padding:24px;text-align:center;color:#e2e8f0;max-width:320px">
+      <p style="font-weight:700;margin-bottom:16px">👑 主持人想把控制權暫時交給您</p>
+      <button onclick="answerTransfer(true)" style="padding:10px 22px;border-radius:10px;background:#059669;color:#fff;font-weight:700;margin-right:10px">確認接手</button>
+      <button onclick="answerTransfer(false)" style="padding:10px 22px;border-radius:10px;background:#475569;color:#fff">拒絕</button>
+    </div>
   </div>
   <!-- Firebase 雲端即時資料庫 SDK（支援跨裝置同步） -->
   <script type="module">
@@ -1066,24 +1073,44 @@
     function toggleMute() {
       isMuted = !isMuted;
       document.getElementById('btn-mute').textContent = isMuted ? '🔇' : '🔊';
+      if (isMuted && 'speechSynthesis' in window) window.speechSynthesis.cancel();
     }
-    function speakWord(text) {
-      if (!('speechSynthesis' in window)) {
-        showToast('此瀏覽器不支援語音朗讀', true);
-        return;
-      }
+    let lastSpeech = [];
+    let spokenKey = '';
+    function speak(parts) {
+      lastSpeech = parts;
+      if (isMuted || !('speechSynthesis' in window)) return;
       try {
         window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'en-US';
-        u.rate = 0.85;
-        window.speechSynthesis.speak(u);
+        parts.forEach(([text, lang]) => {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = lang;
+          u.rate = 0.9;
+          window.speechSynthesis.speak(u);
+        });
       } catch (e) {}
     }
+    function speakWord(text) { speak([[text, 'en-US']]); }
+    function replayQuestion() {
+      if (isMuted) showToast('聲音已關閉，請先打開右上角喇叭', true);
+      else if (lastSpeech.length) speak(lastSpeech);
+      else showToast('目前沒有題目可以念');
+    }
+    // 多人模式：同一題只自動念一次
+    function announceQuestion() {
+      if (multiState.status !== 'playing') { spokenKey = ''; return; }
+      const q = multiState.questions[multiState.currentIndex];
+      if (!q || multiState.roundEnded) return;
+      const key = multiState.currentIndex + ':' + q.word;
+      if (key === spokenKey) return;
+      spokenKey = key;
+      speak([[`第 ${multiState.currentIndex + 1} 題。${q.desc}`, 'zh-TW']]);
+    }
+    // 手機瀏覽器要先有一次點擊，之後才能自動發聲
+    document.addEventListener('pointerdown', () => {
+      if ('speechSynthesis' in window) window.speechSynthesis.speak(new SpeechSynthesisUtterance(' '));
+    }, { once: true });
 
-    /* =========================================================================
-       6. 畫面切換、側邊欄與 Toast 通知
-    ========================================================================= */
     function showToast(msg, isError = false) {
       const t = document.getElementById('toast');
       t.textContent = msg;
@@ -1302,6 +1329,7 @@
         document.getElementById('solo-type-badge').textContent = '看用途選字';
         document.getElementById('solo-prompt').textContent = `哪一個關鍵字 / 函數符合：「${q.desc}」？`;
         speakBtn.classList.add('hidden');
+        speak([[document.getElementById('solo-prompt').textContent, 'zh-TW']]);
         spellEl.classList.add('hidden');
         optsEl.classList.remove('hidden');
         optsEl.innerHTML = q.options.map((op) => `
@@ -1316,7 +1344,7 @@
         optsEl.innerHTML = q.meaningOpts.map((op) => `
           <button onclick="answerSolo('${op}')" class="btn-tech py-3.5 px-4 rounded-xl font-bold text-sm bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100">${op}</button>
         `).join('');
-        speakWord(q.word);
+        speak([['請聽發音，選出正確的中文用途', 'zh-TW'], [q.word, 'en-US']]);
       } else {
         document.getElementById('solo-type-badge').textContent = '聽音拼字排列';
         document.getElementById('solo-prompt').textContent = `提示：「${q.meaning}」— 請聽音依序點選字母拼出關鍵字：`;
@@ -1326,7 +1354,7 @@
         soloSpellInput = [];
         soloSpellBank = shuffle(q.word.split('').map((ch, i) => ({ id: i, ch, used: false })));
         renderSpellArea();
-        speakWord(q.word);
+        speak([[`提示：${q.meaning}。請拼出關鍵字`, 'zh-TW'], [q.word, 'en-US']]);
       }
 
       soloTimerId = setInterval(() => {
@@ -1483,8 +1511,8 @@
       tick() {
         if (!this.started) return;
         if (!this.clients.some((c) => c.connected)) { setSyncBadge('❌ 連不上伺服器，重試中…', false); return; }
-        if (this.asHost) {
-          setSyncBadge('🟢 房間已開啟', true);
+        if (this.asHost || isDelegatedHost) {
+          setSyncBadge(this.asHost ? '🟢 房間已開啟' : '🟢 代理主持中', true);
           renderHostMonitor();
           if (currentRole !== 'delegated_away') broadcastState();
         } else {
@@ -1682,6 +1710,7 @@
     }
 
     function broadcastState() {
+      if (currentRole === 'delegated_away') return;
       if (bc) {
         try {
           bc.postMessage({ type: 'SYNC_STATE', room: currentRoomCode, state: multiState });
@@ -1692,26 +1721,68 @@
       }
     }
 
+    let pendingTransferId = null;
+
     function transferHostTo(playerId) {
       const p = multiState.players[playerId];
       if (!p) return;
-      if (bc) {
-        bc.postMessage({ type: 'TRANSFER_HOST', room: currentRoomCode, targetPlayerId: playerId, targetName: p.name });
-      }
-      if (isOriginalHost) {
-        currentRole = 'delegated_away';
-        applyRolePermissions();
-      }
+      if (!isOriginalHost || currentRole === 'delegated_away') { showToast('只有原主持人可以移交', true); return; }
+      pendingTransferId = playerId;
+      bc.postMessage({ type: 'TRANSFER_HOST', room: currentRoomCode, targetPlayerId: playerId });
+      showToast(`已邀請「${p.name}」，等待對方按確認`);
+    }
+
+    function answerTransfer(accept) {
+      document.getElementById('transfer-modal').style.display = 'none';
+      bc.postMessage({ type: 'TRANSFER_REPLY', room: currentRoomCode, id: myPlayerId, accept });
+    }
+
+    function onTransferReply(data) {
+      if (!isOriginalHost || data.id !== pendingTransferId) return;
+      pendingTransferId = null;
+      const p = multiState.players[data.id];
+      if (!data.accept || !p) { showToast('對方沒有接受移交', true); return; }
+      clearInterval(hostTimerId);
+      clearInterval(autoNextTimerId);
+      multiState.delegatedHostId = data.id;
+      bc.postMessage({ type: 'TRANSFER_DONE', room: currentRoomCode, targetPlayerId: data.id, state: multiState });
+      currentRole = 'delegated_away';
+      applyRolePermissions();
       showToast(`👑 已將控制權暫時移交給「${p.name}」`);
+    }
+
+    function becomeDelegate(state) {
+      multiState = state;
+      isDelegatedHost = true;
+      applyRolePermissions();
+      openHostRoom();
+      resumeHosting();
+      showToast('👑 您現在是代理主持人');
+    }
+
+    // 收回後回到原本的玩家身分，不需要重新登入
+    function endDelegation(state) {
+      clearInterval(hostTimerId);
+      clearInterval(autoNextTimerId);
+      isDelegatedHost = false;
+      if (state) multiState = state;
+      multiState.delegatedHostId = null;
+      currentRole = 'player';
+      spokenKey = '';
+      applyRolePermissions();
+      switchView('player');
+      updatePlayerView();
+      showToast('原主持人已收回控制權。');
     }
 
     function reclaimHostControl() {
       if (!isOriginalHost) return;
       currentRole = 'host';
-      isDelegatedHost = false;
+      multiState.delegatedHostId = null;
       applyRolePermissions();
-      if (bc) bc.postMessage({ type: 'RECLAIM_HOST', room: currentRoomCode });
+      bc.postMessage({ type: 'RECLAIM_HOST', room: currentRoomCode });
       openHostRoom();
+      resumeHosting();
       showToast('🔒 已收回主持人控制權！');
     }
 
@@ -1752,6 +1823,7 @@
     }
 
     function resetMultiRoom() {
+      if (currentRole === 'delegated_away') { showToast('控制權移交中，請先收回', true); return; }
       clearInterval(hostTimerId);
       clearInterval(autoNextTimerId);
       multiState.status = 'waiting';
@@ -1779,6 +1851,7 @@
     }
 
     function hostStartOrNext() {
+      if (currentRole === 'delegated_away') { showToast('控制權移交中，請先收回', true); return; }
       clearInterval(hostTimerId);
       clearInterval(autoNextTimerId);
       if (multiState.status === 'waiting' || multiState.status === 'finished') {
@@ -1824,6 +1897,7 @@
     }
 
     async function kickPlayer(playerId) {
+      if (currentRole === 'delegated_away') { showToast('控制權移交中，請先收回', true); return; }
       const p = multiState.players[playerId];
       if (!p) return;
       delete multiState.players[playerId];
@@ -1864,6 +1938,16 @@
         p.status = multiState.mode === 'buzz' ? '可搶答' : '作答中';
       });
 
+      renderHostQuestion();
+      updateAdvanceBadge();
+      renderHostMonitor();
+      broadcastState();
+      runRoundTimer();
+    }
+
+    function renderHostQuestion() {
+      const q = multiState.questions[multiState.currentIndex];
+      if (!q) return;
       const qBox = document.getElementById('host-question-box');
       if (qBox) qBox.classList.remove('hidden');
       const simBtn = document.getElementById('btn-sim-answer');
@@ -1881,10 +1965,11 @@
       document.getElementById('host-q-answer').textContent = `${q.word}（${q.meaning}）`;
       document.getElementById('host-timer').textContent = `${multiState.timeLeft}s`;
 
-      updateAdvanceBadge();
-      renderHostMonitor();
-      broadcastState();
+      announceQuestion();
+    }
 
+    function runRoundTimer() {
+      clearInterval(hostTimerId);
       hostTimerId = setInterval(() => {
         multiState.timeLeft--;
         const tEl = document.getElementById('host-timer');
@@ -1896,11 +1981,35 @@
       }, 1000);
     }
 
+    function runAutoNext() {
+      clearInterval(autoNextTimerId);
+      autoNextTimerId = setInterval(() => {
+        multiState.autoNextCountdown--;
+        updateAdvanceBadge();
+        broadcastState();
+        if (multiState.autoNextCountdown <= 0) {
+          clearInterval(autoNextTimerId);
+          hostStartOrNext();
+        }
+      }, 1000);
+    }
+
+    // 接手控制權時，從目前進度繼續
+    function resumeHosting() {
+      clearInterval(hostTimerId);
+      clearInterval(autoNextTimerId);
+      if (multiState.status !== 'playing') return;
+      renderHostQuestion();
+      if (!multiState.roundEnded) runRoundTimer();
+      else if (multiState.advanceMode === 'auto') runAutoNext();
+    }
+
     function finishHostQuestionRound() {
       clearInterval(hostTimerId);
       multiState.roundEnded = true;
       const q = multiState.questions[multiState.currentIndex];
       Object.values(multiState.players).forEach((p) => {
+        if (p.id === multiState.delegatedHostId) return;
         if (!p.history.some((h) => h.qIndex === multiState.currentIndex)) {
           p.score -= 1;
           p.status = '超時 (-1)';
@@ -1922,15 +2031,7 @@
         multiState.autoNextCountdown = 3;
         updateAdvanceBadge();
         broadcastState();
-        autoNextTimerId = setInterval(() => {
-          multiState.autoNextCountdown--;
-          updateAdvanceBadge();
-          broadcastState();
-          if (multiState.autoNextCountdown <= 0) {
-            clearInterval(autoNextTimerId);
-            hostStartOrNext();
-          }
-        }, 1000);
+        runAutoNext();
       } else {
         updateAdvanceBadge();
       }
@@ -1961,7 +2062,7 @@
       broadcastState();
 
       const allAnswered = Object.values(multiState.players).length > 0 &&
-        Object.values(multiState.players).every((pl) => pl.history.some((h) => h.qIndex === multiState.currentIndex));
+        Object.values(multiState.players).every((pl) => pl.id === multiState.delegatedHostId || pl.history.some((h) => h.qIndex === multiState.currentIndex));
       if (multiState.mode === 'buzz' || allAnswered) {
         finishHostQuestionRound();
       }
@@ -2054,6 +2155,7 @@
       setTimeout(() => bc.sendJoin(), 0);
       myPlayerId = 'p_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
       const newPlayer = { id: myPlayerId, name, score: 0, status: '待命中', correctCount: 0, history: [] };
+      try { localStorage.setItem('ct_player_' + currentRoomCode, JSON.stringify({ id: myPlayerId, name })); } catch (e) {}
       multiState.players[myPlayerId] = newPlayer;
       document.getElementById('player-display-name').textContent = name;
       document.getElementById('player-join-card').classList.add('hidden');
@@ -2112,7 +2214,8 @@
     }
 
     function updatePlayerView() {
-      if (!myPlayerId || currentRole !== 'player') return;
+      if (!myPlayerId || currentRole !== 'player' || isDelegatedHost) return;
+      announceQuestion();
       const p = multiState.players[myPlayerId];
       if (p) document.getElementById('player-score').textContent = p.score;
       const timerEl = document.getElementById('player-timer');
@@ -2161,6 +2264,7 @@
     }
 
     function updateSpectatorView() {
+      announceQuestion();
       const qBox = document.getElementById('spectator-question-box');
       const tEl = document.getElementById('spectator-timer');
       const lb = document.getElementById('spectator-leaderboard');
@@ -2192,6 +2296,21 @@
         const data = ev.data;
         if (!data || data.room !== currentRoomCode) return;
 
+        // 控制權移交中：原主持人只接收代理主持人的最新進度
+        if (currentRole === 'delegated_away') {
+          if (data.type === 'SYNC_STATE') { multiState = data.state; renderHostMonitor(); }
+          return;
+        }
+        if (data.type === 'TRANSFER_REPLY') { onTransferReply(data); return; }
+        if (data.type === 'TRANSFER_DONE') {
+          if (data.targetPlayerId === myPlayerId) becomeDelegate(data.state);
+          return;
+        }
+        if (isDelegatedHost && data.type === 'SYNC_STATE' && data.state.delegatedHostId !== myPlayerId) {
+          endDelegation(data.state);
+          return;
+        }
+
         if (data.type === 'PLAYER_JOIN' && (isOriginalHost || isDelegatedHost)) {
           if (!multiState.players[data.id]) multiState.players[data.id] = { id: data.id, name: data.name, score: 0, status: '待命中', correctCount: 0, history: [] };
           renderHostMonitor();
@@ -2218,15 +2337,10 @@
         } else if (data.type === 'KICK_PLAYER' && data.playerId === myPlayerId) {
           document.getElementById('kicked-modal').classList.remove('hidden');
         } else if (data.type === 'TRANSFER_HOST' && data.targetPlayerId === myPlayerId) {
-          isDelegatedHost = true;
-          applyRolePermissions();
-          openHostRoom();
-          showToast('👑 主持人已暫時將控制權移交給您！');
-        } else if (data.type === 'RECLAIM_HOST' && !isOriginalHost && isDelegatedHost) {
-          isDelegatedHost = false;
-          applyRolePermissions();
-          enterPlayerJoinScreen();
-          showToast('原主持人已收回控制權。');
+          document.getElementById('transfer-modal').style.display = 'flex';
+        } else if (data.type === 'RECLAIM_HOST' && !isOriginalHost) {
+          document.getElementById('transfer-modal').style.display = 'none';
+          if (isDelegatedHost) endDelegation();
         }
       };
     }
@@ -2255,6 +2369,18 @@
           roleLockedByUrl = true;
           applyRolePermissions();
           enterPlayerJoinScreen();
+          try {
+            const saved = JSON.parse(localStorage.getItem('ct_player_' + currentRoomCode));
+            if (saved) {
+              myPlayerId = saved.id;
+              myPlayerName = saved.name;
+              multiState.players[saved.id] = { id: saved.id, name: saved.name, score: 0, status: '待命中', correctCount: 0, history: [] };
+              document.getElementById('player-display-name').textContent = saved.name;
+              document.getElementById('player-join-card').classList.add('hidden');
+              document.getElementById('player-play-card').classList.remove('hidden');
+              updatePlayerView();
+            }
+          } catch (e) {}
           bc.start(false);
         } else if (mode === 'multi' && role === 'spectator') {
           isOriginalHost = false;
